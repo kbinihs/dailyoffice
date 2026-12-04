@@ -28,6 +28,7 @@
 ## 명령
 - `npm test` — node:test(타입 스트리핑, Node 22.18+). 테스트 러너를 따로 넣지 않는다. 타입 선언은 `tests/node-shim.d.ts`.
 - `npm run dev` / `npm run build`(tsc 포함). 날짜를 바꿔 보려면 주소에 `?date=YYYY-MM-DD`.
+- 배포는 main에 푸시하면 두 곳으로 간다: GitHub Pages(`.github/workflows/pages.yml`)와 Cloudflare(`wrangler.jsonc`, `daily.minimalstudio.app`). Cloudflare 설정을 고치면 `npx wrangler deploy --dry-run`으로 확인한다(올리지 않는다). wrangler를 의존성에 넣지 않는다.
 - 서비스 워커는 빌드에만 있다(`npm run build` 뒤 `npx vite preview`). 같은 포트에서 dev 서버를 다시 띄우기 전에 그 주소의 서비스 워커를 해제한다(남아 있으면 옛 화면을 내준다).
 - 기도문 검토: `npm run prayers:export`가 쓰는 기도문만 `docs/기도문.md`로 꺼내고(이미 있으면 덮지 않음), [Bin]이 고친 뒤 `npm run prayers:import -- --dry`로 바뀐 것을 보고 `npm run prayers:import`로 정본에 반영한다(바뀐 편은 `ko_status: 검수`). 반영할 때는 [Bin]의 방향을 그대로 두고 조사·맞춤법·명백히 틀린 표현만 고친다. 문체를 달리한 판을 견줄 때는 같은 구조의 다른 문서를 두고 `--doc <경로>`로 가져온다(예: `docs/기도문-청파.md`).
 - 아이콘은 Material Symbols Rounded 선 아이콘 한 결. 새 아이콘을 쓰면 `index.html`의 `icon_names`(알파벳 순)에 더한다. 이모지·채운 아이콘은 쓰지 않는다.

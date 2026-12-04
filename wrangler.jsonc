@@ -1,0 +1,25 @@
+// Cloudflare 배포 설정. 「매일, 함께」를 Workers의 정적 자산으로 올린다. 서버 코드는 없다(파일만 내준다, CLAUDE.md 규칙 1).
+// Cloudflare 대시보드에서 이 저장소를 연결해 두면(Workers Builds) main에 푸시할 때마다 `npx wrangler deploy`가 돌아
+// 아래 build.command(테스트 → 빌드)를 거쳐 dist/를 올린다. GitHub Pages 배포(.github/workflows/pages.yml)와 나란히 간다.
+// wrangler는 의존성에 넣지 않는다(의존성 다섯 개 원칙). 배포할 때 npx로 받아 쓴다.
+{
+  // 대시보드의 Worker 이름과 같아야 한다(다르면 빌드가 실패한다).
+  "name": "dailyoffice",
+  "compatibility_date": "2026-12-04",
+  // 테스트가 통과해야 올라간다. WORKERS_CI가 있으면 vite.config.ts가 이 주소를 미리보기(og) 주소로 쓴다.
+  "build": {
+    "command": "npm test && npm run build"
+  },
+  "assets": {
+    "directory": "./dist"
+  },
+  // 도메인은 Cloudflare에 등록된 minimalstudio.app의 하위 주소. 배포할 때 DNS 기록과 인증서가 함께 만들어진다.
+  "routes": [
+    {
+      "pattern": "daily.minimalstudio.app",
+      "custom_domain": true
+    }
+  ],
+  // 도메인이 붙은 것을 확인하기 전까지는 workers.dev 주소도 열어 둔다. 확인한 뒤 false로 바꿔도 된다.
+  "workers_dev": true
+}
