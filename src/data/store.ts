@@ -7,7 +7,7 @@ import { delMany, get, setMany, update } from 'idb-keyval';
 import type { DateKey } from '../core/date.ts';
 import type { OfficeId } from '../core/office.ts';
 import { type Incoming, type Snapshot, cleanSettings, countAdded, mergeSnapshot, summarize } from './backup.ts';
-import { withCheck, withRead } from './records.ts';
+import { withCheck, withReadDate } from './records.ts';
 
 export type Mode = 'solo' | 'together';
 export type BlessingForm = '2인칭' | '1인칭 복수';
@@ -27,7 +27,13 @@ export interface Settings {
 /** 기도는 날짜 기준: { "2026-11-02": { morning: true, evening: true } } */
 export type Checks = Record<DateKey, Partial<Record<OfficeId, boolean>>>;
 
-/** 통독은 연도·일차 기준(PRD 7절): { "2026": { "262": true } }. 열쇠는 통독을 시작한 해. */
+/** 말씀(성서정과)을 읽은 날: { "2026-12-04": true } */
+export type ReadDates = Record<DateKey, boolean>;
+
+/**
+ * 예전 통독표의 기록(연도·일차 기준): { "2026": { "262": true } }.
+ * 2026-12-04에 말씀이 성서정과로 바뀌어 화면에서는 쓰지 않는다. 지우지 않고 불러오기·내보내기에 그대로 싣는다.
+ */
 export type Reading = Record<string, Record<string, boolean>>;
 
 /** ok: 기기에 남김 / memory: 불러오기에 실패해 이번 실행 동안만 기억 / failed: 남기지 못한 쓰기가 있었음 */
@@ -42,13 +48,14 @@ const DEFAULT_SETTINGS: Settings = {
   seasonColor: true,
 };
 
-const KEYS = ['settings', 'people', 'checks', 'reading'] as const;
+const KEYS = ['settings', 'people', 'checks', 'reading', 'readDates'] as const;
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   people: [] as string[],
   checks: {} as Checks,
   reading: {} as Reading,
+  readDates: {} as ReadDates,
 };
 
 let loadedOnce = false;
@@ -72,11 +79,12 @@ export function onStorageStatus(fn: (s: StorageStatus) => void): void {
 /** 기기의 기록을 메모리로 읽는다. 앱을 열 때, 다시 볼 때 부른다. 실패하면 메모리를 그대로 둔다. */
 export async function loadStore(): Promise<void> {
   try {
-    const [settings, people, checks, reading] = await Promise.all([
+    const [settings, people, checks, reading, readDates] = await Promise.all([
       get<Partial<Settings>>('settings'),
       get<string[]>('people'),
       get<Checks>('checks'),
       get<Reading>('reading'),
+      get<ReadDates>('readDates'),
     ]);
     state.people = Array.isArray(people) ? people : [];
     // 예전에 남긴 설정 가운데 지금 쓰지 않는 항목(예: 헨리 인용구 보이기)은 버린다.
@@ -85,6 +93,7 @@ export async function loadStore(): Promise<void> {
     state.settings = s;
     state.checks = checks ?? {};
     state.reading = reading ?? {};
+    state.readDates = readDates ?? {};
   } catch (e) {
     console.warn('기록을 불러오지 못했습니다.', e);
     if (!loadedOnce) {
@@ -126,7 +135,7 @@ export async function importBackup(incoming: Incoming): Promise<ReturnType<typeo
 /** 이 기기의 기록·이름·설정을 모두 지운다. 기기에서 지운 뒤에 메모리를 비운다. */
 export async function clearAll(): Promise<void> {
   if (status !== 'memory') await delMany([...KEYS]);
-  Object.assign(state, { settings: { ...DEFAULT_SETTINGS }, people: [], checks: {}, reading: {} });
+  Object.assign(state, { settings: { ...DEFAULT_SETTINGS }, people: [], checks: {}, reading: {}, readDates: {} });
 }
 
 export function settings(): Readonly<Settings> {
@@ -157,13 +166,12 @@ export function setChecked(date: DateKey, office: OfficeId, done: boolean): void
   write<Checks>('checks', (old) => withCheck(old, date, office, done));
 }
 
-/** 그해 통독에서 읽은 일차들 */
-export function readDays(year: string): Set<number> {
-  const days = state.reading[year] ?? {};
-  return new Set(Object.keys(days).filter((d) => days[d]).map(Number));
+/** 그날의 말씀을 읽었는지 */
+export function isRead(date: DateKey): boolean {
+  return state.readDates[date] === true;
 }
 
-export function setRead(year: string, day: number, done: boolean): void {
-  state.reading = withRead(state.reading, year, day, done);
-  write<Reading>('reading', (old) => withRead(old, year, day, done));
+export function setRead(date: DateKey, done: boolean): void {
+  state.readDates = withReadDate(state.readDates, date, done);
+  write<ReadDates>('readDates', (old) => withReadDate(old, date, done));
 }

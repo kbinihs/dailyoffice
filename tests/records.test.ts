@@ -1,8 +1,8 @@
 // 체크 하나를 기기의 기록에 적용하는 함수. 다른 탭·창이 남긴 기록을 지우지 않아야 한다.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withCheck, withRead } from '../src/data/records.ts';
-import type { Checks, Reading } from '../src/data/store.ts';
+import { withCheck, withReadDate } from '../src/data/records.ts';
+import type { Checks, ReadDates } from '../src/data/store.ts';
 
 describe('기도 체크', () => {
   test('기기에 이 탭이 모르는 날의 체크가 있어도 지우지 않는다', () => {
@@ -30,13 +30,12 @@ describe('기도 체크', () => {
   });
 });
 
-describe('통독 체크', () => {
-  test('다른 일차·다른 해의 기록을 지우지 않는다', () => {
-    const onDevice: Reading = { '2025': { '1': true }, '2026': { '260': true } };
-    assert.deepEqual(withRead(onDevice, '2026', 262, true), {
-      '2025': { '1': true },
-      '2026': { '260': true, '262': true },
-    });
-    assert.deepEqual(withRead(onDevice, '2026', 260, false), { '2025': { '1': true }, '2026': {} });
+describe('말씀 체크', () => {
+  test('다른 날의 기록을 지우지 않고, 해제하면 그날만 빠진다', () => {
+    const onDevice: ReadDates = { '2026-12-03': true };
+    assert.deepEqual(withReadDate(onDevice, '2026-12-04', true), { '2026-12-03': true, '2026-12-04': true });
+    assert.deepEqual(withReadDate(onDevice, '2026-12-03', false), {});
+    assert.deepEqual(withReadDate(undefined, '2026-12-04', true), { '2026-12-04': true });
+    assert.deepEqual(onDevice, { '2026-12-03': true });
   });
 });

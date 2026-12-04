@@ -1,19 +1,19 @@
-// 앱 셸: 첫 화면 모션, 상단 바, 해시 라우팅(#/home, #/pray, #/read, #/settings)과 하단 탭.
+// 앱 셸: 첫 화면 모션, 상단 바(말씀에서는 달력 단추가 붙는다), 해시 라우팅(#/home, #/pray, #/read, #/settings)과 하단 탭.
 // GitHub Pages에서 새로고침해도 깨지지 않는다.
 import './style.css';
 import './mwc.ts';
 import { type DateKey, parseKey, prayerDate } from './core/date.ts';
-import { parseRefs } from './core/ref.ts';
 import { resolve } from './core/resolve.ts';
 import { loadBook } from './data/bible.ts';
-import { planEntry, psalterEntry, psalterPassages } from './data/content.ts';
+import { psalterEntry, psalterPassages } from './data/content.ts';
 import { type StorageStatus, loadStore, onStorageStatus, storageStatus } from './data/store.ts';
-import { applyDisplay, applyTone } from './display.ts';
+import { applyDisplay, applyTone, applyToneEarly } from './display.ts';
 import { isInstalled, watchInstall } from './install.ts';
 import { renderHome } from './screens/home.ts';
 import { renderPray } from './screens/pray.ts';
-import { renderRead } from './screens/read.ts';
+import { calendarButton, renderRead } from './screens/read.ts';
 import { renderSettings } from './screens/settings.ts';
+import { lectionaryOf } from './reading/lectionary.ts';
 import { runSplash } from './splash.ts';
 import { topBar } from './ui.ts';
 import { holdScreen, releaseScreen } from './wake.ts';
@@ -79,7 +79,7 @@ function render(): void {
       ? topBar(homeTitle())
       : route === 'settings'
         ? topBar(TITLES.settings, { back: () => (location.hash = returnTo) })
-        : topBar(TITLES[route]);
+        : topBar(TITLES[route], route === 'read' ? { action: calendarButton(date, params) } : {});
   document.querySelector('.topbar')?.remove();
   document.body.prepend(bar);
 
@@ -128,11 +128,11 @@ function askPersistentStorage(): void {
   if (isInstalled()) navigator.storage?.persist?.().catch(() => {});
 }
 
-/** 오늘 기도(시편)·통독에 쓸 책을 미리 받아 둔다. 서비스 워커가 담아 두어 나중에 인터넷이 없어도 열린다. */
+/** 오늘 기도(시편)·말씀(성서정과)에 쓸 책을 미리 받아 둔다. 서비스 워커가 담아 두어 나중에 인터넷이 없어도 열린다. */
 function prefetchToday(date: DateKey): void {
   const r = resolve(date);
   const passages = psalterPassages(psalterEntry(r.psalterDay));
-  if (r.planDay !== null) passages.push(...parseRefs(planEntry(r.planDay).refs));
+  for (const reading of lectionaryOf(date)?.readings ?? []) passages.push(...reading.passages);
   for (const code of new Set(passages.map((p) => p.book))) loadBook(code).catch(() => {});
 }
 
@@ -151,6 +151,8 @@ function applyWaitingUpdate(): void {
 }
 
 applyWaitingUpdate();
+// 첫 화면부터 그날의 절기 색으로(기록을 불러오기 전)
+applyToneEarly(currentDate());
 
 const ready = loadStore().then(() => {
   showStorageNotice(storageStatus());

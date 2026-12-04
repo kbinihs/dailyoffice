@@ -1,9 +1,9 @@
-// 기록 내보내기·가져오기(design.md 5.6). 파일 하나에 settings·people·checks·reading.
+// 기록 내보내기·가져오기(design.md 5.6). 파일 하나에 settings·people·checks·readDates(와 예전 통독 기록 reading).
 // 가져오기는 병합이다: 같은 날짜·일차는 OR(한쪽이라도 체크했으면 체크), 이름은 합치고, 설정은 파일 쪽을 따른다.
 // 파일은 사람이 고칠 수도 있으니 아는 모양만 골라 담는다.
 import { parseKey } from '../core/date.ts';
 import { OFFICE_IDS, type OfficeId } from '../core/office.ts';
-import type { BlessingForm, Checks, Reading, Settings } from './store.ts';
+import type { BlessingForm, Checks, ReadDates, Reading, Settings } from './store.ts';
 
 export const APP_NAME = '매일, 함께';
 export const FORMAT = 1;
@@ -15,6 +15,7 @@ export interface Snapshot {
   people: string[];
   checks: Checks;
   reading: Reading;
+  readDates: ReadDates;
 }
 
 export interface BackupFile extends Snapshot {
@@ -29,6 +30,7 @@ export interface Incoming {
   people: string[];
   checks: Checks;
   reading: Reading;
+  readDates: ReadDates;
 }
 
 export type ParseResult = { ok: true; data: Incoming } | { ok: false; reason: string };
@@ -55,6 +57,7 @@ export function parseBackup(text: string): ParseResult {
       people: cleanPeople(raw.people),
       checks: cleanChecks(raw.checks),
       reading: cleanReading(raw.reading),
+      readDates: cleanReadDates(raw.readDates),
     },
   };
 }
@@ -73,13 +76,13 @@ export function mergeSnapshot(current: Snapshot, incoming: Incoming): Snapshot {
   if (settings.lastLeader !== null && !people.includes(settings.lastLeader)) settings.lastLeader = null;
 
   // 체크 기록에는 true만 남아 있으므로 펼쳐 합치면 OR가 된다.
-  return { settings, people, checks: dropFalse(checks), reading };
+  return { settings, people, checks: dropFalse(checks), reading, readDates: { ...current.readDates, ...incoming.readDates } };
 }
 
-export function summarize(s: Pick<Snapshot, 'people' | 'checks' | 'reading'>): { prayerDays: number; readDays: number; people: number } {
+export function summarize(s: Pick<Snapshot, 'people' | 'checks' | 'readDates'>): { prayerDays: number; readDays: number; people: number } {
   return {
     prayerDays: Object.values(s.checks).filter((o) => Object.values(o).some(Boolean)).length,
-    readDays: Object.values(s.reading).reduce((n, days) => n + Object.values(days).filter(Boolean).length, 0),
+    readDays: Object.values(s.readDates).filter(Boolean).length,
     people: s.people.length,
   };
 }
@@ -166,6 +169,13 @@ function cleanReading(v: unknown): Reading {
     }
     if (Object.keys(kept).length) out[year] = kept;
   }
+  return out;
+}
+
+function cleanReadDates(v: unknown): ReadDates {
+  const out: ReadDates = {};
+  if (!isObject(v)) return out;
+  for (const [date, done] of Object.entries(v)) if (isDateKey(date) && done === true) out[date] = true;
   return out;
 }
 

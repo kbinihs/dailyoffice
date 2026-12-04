@@ -3,12 +3,13 @@
 // #/pray 는 지금 시각의 시간대, #/pray/<morning|midday|evening> 는 고른 시간대(홈의 타일, 위의 구분 단추).
 import { type DateKey, formatKo } from '../core/date.ts';
 import { OFFICE_IDS, type OfficeId, officeAt } from '../core/office.ts';
-import { type Resolved, resolve } from '../core/resolve.ts';
+import { resolve } from '../core/resolve.ts';
 import { NAME_MAX } from '../data/backup.ts';
 import { type Role, offices } from '../data/content.ts';
 import * as store from '../data/store.ts';
 import { type Block, type Line, alternate, buildOffice } from '../office/model.ts';
-import { doneFab, fillPassages, h, icon, linkItem, openDialog, pressable, readingLine, segmented } from '../ui.ts';
+import { lectionaryOf, refLabel } from '../reading/lectionary.ts';
+import { doneFab, fillPassages, h, icon, linkItem, openDialog, pressable, segmented } from '../ui.ts';
 
 export function renderPray(root: HTMLElement, date: DateKey, params: string[] = []): void {
   const office = OFFICE_IDS.includes(params[0] as OfficeId) ? (params[0] as OfficeId) : officeAt();
@@ -67,7 +68,8 @@ export function renderPray(root: HTMLElement, date: DateKey, params: string[] = 
   );
   if (together) root.append(h('p', { class: 'guide' }, `굵은 글씨는 ${leader ? `인도자(${leader})` : '인도자'}가 읽습니다.`));
   root.append(article);
-  if (office === 'morning') root.append(readingAfter(r));
+  const after = office === 'morning' ? readingAfter(date) : null;
+  if (after) root.append(after);
   root.append(
     doneFab(
       '기도를 마쳤습니다',
@@ -77,10 +79,11 @@ export function renderPray(root: HTMLElement, date: DateKey, params: string[] = 
   );
 }
 
-/** 아침 예식 끝의 오늘 통독(offices.json morning.after). 주일·마친 뒤에는 글만. */
-function readingAfter(r: Resolved): HTMLElement {
-  const line = readingLine(r);
-  return h('div', { class: 'after' }, r.planDay !== null ? linkItem('#/read', '오늘 통독', line) : h('p', { class: 'rubric' }, line));
+/** 아침 예식 끝의 오늘의 말씀(offices.json morning.after): 성서정과 본문의 책과 장만 한 줄로. 본문이 없는 날에는 두지 않는다. */
+function readingAfter(date: DateKey): HTMLElement | null {
+  const day = lectionaryOf(date);
+  if (!day) return null;
+  return h('div', { class: 'after' }, linkItem('#/read', '오늘의 말씀', day.readings.map((r) => refLabel(r.ref).head).join(' · ')));
 }
 
 interface Ctx {

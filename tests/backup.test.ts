@@ -7,6 +7,7 @@ const EMPTY: Snapshot = {
   people: [],
   checks: {},
   reading: {},
+  readDates: {},
 };
 
 const DEVICE_A: Snapshot = {
@@ -14,6 +15,7 @@ const DEVICE_A: Snapshot = {
   people: ['하늘', '바다'],
   checks: { '2026-11-01': { evening: true }, '2026-11-02': { morning: true, midday: true } },
   reading: { '2026': { '260': true, '261': true, '262': true } },
+  readDates: { '2026-12-03': true, '2026-12-04': true },
 };
 
 function roundTrip(from: Snapshot, into: Snapshot): Snapshot {
@@ -45,6 +47,7 @@ describe('병합: 같은 날짜·일차는 OR', () => {
     people: ['별', '하늘'],
     checks: { '2026-11-02': { morning: false, evening: true }, '2026-10-30': { evening: true } },
     reading: { '2026': { '259': true, '262': true }, '2025': { '1': true } },
+    readDates: { '2026-12-04': true, '2026-11-29': true },
   };
   const merged = roundTrip(DEVICE_A, deviceB);
 
@@ -56,7 +59,11 @@ describe('병합: 같은 날짜·일차는 OR', () => {
     });
   });
 
-  test('통독: 일차를 합친다, 다른 해 기록도 남는다', () => {
+  test('말씀: 읽은 날을 합친다', () => {
+    assert.deepEqual(merged.readDates, { '2026-11-29': true, '2026-12-03': true, '2026-12-04': true });
+  });
+
+  test('예전 통독 기록: 일차를 합친다, 다른 해 기록도 남는다', () => {
     assert.deepEqual(merged.reading, {
       '2025': { '1': true },
       '2026': { '259': true, '260': true, '261': true, '262': true },
@@ -97,6 +104,7 @@ describe('파일 검사', () => {
         people: ['  하늘 ', '하늘', '', 3, 'x'.repeat(21), '바다'],
         checks: { '2026-02-30': { evening: true }, '2026-11-02': { evening: true, night: true, morning: false }, bad: 1 },
         reading: { '2026': { '0': true, '12': true, '13': false, abc: true }, '26': { '1': true } },
+        readDates: { '2026-12-04': true, '2026-12-05': false, '2026-02-30': true, bad: true },
       }),
     );
     assert.ok(parsed.ok);
@@ -104,6 +112,7 @@ describe('파일 검사', () => {
     assert.deepEqual(parsed.data.people, ['하늘', '바다']);
     assert.deepEqual(parsed.data.checks, { '2026-11-02': { evening: true } });
     assert.deepEqual(parsed.data.reading, { '2026': { '12': true } });
+    assert.deepEqual(parsed.data.readDates, { '2026-12-04': true });
   });
 
   test('인도자가 이름 목록에 없으면 비운다', () => {
@@ -114,13 +123,13 @@ describe('파일 검사', () => {
 });
 
 describe('요약', () => {
-  test('기도한 날 수, 읽은 일차 수, 이름 수', () => {
-    assert.deepEqual(summarize(DEVICE_A), { prayerDays: 2, readDays: 3, people: 2 });
+  test('기도한 날 수, 말씀 읽은 날 수, 이름 수', () => {
+    assert.deepEqual(summarize(DEVICE_A), { prayerDays: 2, readDays: 2, people: 2 });
   });
 
   test('새로 더해진 양은 가져오기 전후의 차이(같은 파일을 다시 넣으면 0)', () => {
     const once = roundTrip(DEVICE_A, EMPTY);
-    assert.deepEqual(countAdded(summarize(EMPTY), summarize(once)), { prayerDays: 2, readDays: 3, people: 2 });
+    assert.deepEqual(countAdded(summarize(EMPTY), summarize(once)), { prayerDays: 2, readDays: 2, people: 2 });
     assert.deepEqual(countAdded(summarize(once), summarize(roundTrip(DEVICE_A, once))), { prayerDays: 0, readDays: 0, people: 0 });
   });
 });

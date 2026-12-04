@@ -1,137 +1,150 @@
-// 말씀 화면(design.md 6.2): 오늘 · 밀린 날 · 진도(M3 탭).
-// 밀린 날은 접힘 목록 대신 따로 한 화면으로 연다(접기·펼치기 UI를 쓰지 않는다, CLAUDE.md 8).
-// #/read  #/read/missed  #/read/progress[/YYYY-MM]  #/read/day/<일차>
-import { bookOf } from '../core/books.ts';
-import { type DateKey, WEEKDAYS_KO, formatKo, formatShortKo } from '../core/date.ts';
-import { josa } from '../core/josa.ts';
-import { parseRefs } from '../core/ref.ts';
-import { planDate, planStart, resolve } from '../core/resolve.ts';
+// 말씀 화면(design.md 6.2): 그날의 성서정과 본문.
+// 위의 탭은 그날 본문들의 이름이고, 본문은 한 스크롤에 이어 싣는다. 탭을 누르면 그 본문으로 건너뛰고, 읽어 내려가면 탭이 따라온다.
+// 상단 바의 달력 단추로 다른 날을 고른다. #/read (오늘)  #/read/YYYY-MM-DD (고른 날)
+import { type DateKey, WEEKDAYS_KO, formatKo, parseKey, weekdayOf } from '../core/date.ts';
+import type { Passage } from '../core/ref.ts';
+import { resolve } from '../core/resolve.ts';
 import type { PassageText } from '../data/bible.ts';
-import { planConfig, planEntry } from '../data/content.ts';
 import * as store from '../data/store.ts';
-import { type ReadingStatus, monthCells, readingStatus } from '../reading/progress.ts';
+import { LECTIONARY_RANGE, type Lection, type LectionaryDay, lectionaryOf, monthCells, refLabel } from '../reading/lectionary.ts';
 import { OTHER_VERSIONS, otherVersionUrl } from '../reading/versions.ts';
-import { doneFab, fillPassages, h, icon, linkItem, pressable, readingLine } from '../ui.ts';
+import { doneFab, fillPassages, h, icon, linkItem, openDialog, pressable } from '../ui.ts';
 
-interface View {
-  date: DateKey;
-  status: ReadingStatus;
-  read: Set<number>;
+/** 주소가 가리키는 날. 날짜가 아니거나 없는 날짜면(옛 주소 #/read/missed 등) 오늘 */
+function viewedDate(today: DateKey, params: string[]): DateKey {
+  const [candidate] = params;
+  try {
+    parseKey(candidate ?? '');
+    return candidate;
+  } catch {
+    return today;
+  }
 }
 
-type Section = 'today' | 'missed' | 'progress';
+const hrefOf = (date: DateKey, today: DateKey) => (date === today ? '#/read' : `#/read/${date}`);
 
-export function renderRead(root: HTMLElement, date: DateKey, params: string[] = []): void {
-  const year = planStart(date).slice(0, 4);
-  const read = store.readDays(year);
-  const view: View = { date, status: readingStatus(date, read), read };
-  const [sub, arg] = params;
-  const day = sub === 'day' && planDate(Number(arg), view.status.start) ? Number(arg) : null;
-
-  if (day !== null) {
-    // 일차 하나를 열면 어디서 왔는지에 따라 위 탭을 맞춘다: 오늘, 밀린 날, 그 밖에는 진도(달력)
-    const section = day === view.status.today ? 'today' : view.status.missed.includes(day) ? 'missed' : 'progress';
-    root.append(tabs(section, view.status.missed.length));
-    renderDay(root, view, day);
+export function renderRead(root: HTMLElement, today: DateKey, params: string[] = []): void {
+  const date = viewedDate(today, params);
+  const day = lectionaryOf(date);
+  if (!day) {
+    renderEmpty(root, today, date);
     return;
   }
-  const section: Section = sub === 'missed' || sub === 'progress' ? sub : 'today';
-  root.append(tabs(section, view.status.missed.length));
-  if (section === 'missed') renderMissed(root, view);
-  else if (section === 'progress') renderProgress(root, view, arg);
-  else renderToday(root, view);
-}
 
-const HREF: Record<Section, string> = { today: '#/read', missed: '#/read/missed', progress: '#/read/progress' };
+  const sections = day.readings.map(lection);
+  root.append(tabs(day, sections), ...head(today, date, day), h('div', { class: 'scripture' }, ...sections));
 
-function tabs(active: Section, missed: number): HTMLElement {
-  const labels: [Section, string][] = [
-    ['today', '오늘'],
-    ['missed', missed ? `밀린 날 ${missed}` : '밀린 날'],
-    ['progress', '진도'],
-  ];
-  const bar = h('md-tabs', { 'aria-label': '말씀' });
-  for (const [key, text] of labels) bar.append(h('md-primary-tab', key === active ? { active: '' } : null, text));
-  bar.addEventListener('change', () => {
-    const picked = labels[bar.activeTabIndex]?.[0];
-    if (picked) location.hash = HREF[picked];
-  });
-  return bar;
-}
-
-function renderToday(root: HTMLElement, view: View): void {
-  const { status } = view;
-  if (status.today !== null) {
-    renderDay(root, view, status.today);
-    return;
+  const todays = date === today ? null : lectionaryOf(today);
+  if (todays) {
+    root.append(h('div', { class: 'after' }, linkItem('#/read', '오늘의 말씀', todays.readings.map((r) => refLabel(r.ref).head).join(' · '))));
   }
-  // 주일, 통독표를 마친 뒤, 시작 전: 오늘 범위 없이 밀린 날로 가는 길만
-  root.append(h('h2', { class: 'read-rest' }, readingLine(resolve(view.date))));
-  if (status.missed.length) {
-    root.append(linkItem('#/read/missed', '밀린 날', `${status.missed.length}일을 이어서 읽을 수 있습니다`));
-  }
-}
-
-function renderDay(root: HTMLElement, view: View, day: number): void {
-  const { status, read } = view;
-  const entry = planEntry(day);
-  const isToday = day === status.today;
-  const dayDate = planDate(day, status.start)!;
-
-  if (isToday) {
-    root.append(h('h2', { class: 'today-line' }, `오늘 ${josa(entry.label, '을/를')} 읽습니다.`));
-  } else {
-    // 밀린 날 목록이나 그 달 달력으로 돌아가는 길
-    const [href, text] = status.missed.includes(day)
-      ? ['#/read/missed', '밀린 날']
-      : [`#/read/progress/${dayDate.slice(0, 7)}`, `${Number(dayDate.slice(5, 7))}월 진도`];
-    root.append(
-      h('p', { class: 'back' }, h('md-text-button', { href }, icon('arrow_back', 'icon'), text)),
-      h('h2', { class: 'read-title' }, entry.label),
-    );
-  }
-  root.append(h('p', { class: 'read-meta' }, `${day}일차 · ${formatKo(dayDate)} · 핵심장 ${entry.key}`));
-
-  const keys = parseRefs(entry.keyRef).map((p) => `${p.book} ${p.chapter}`);
-  const text = h('div', { class: 'scripture' });
-  fillPassages(text, parseRefs(entry.refs), (texts) => texts.map((p) => chapter(p, keys.includes(`${p.book} ${p.chapter}`))));
-  root.append(text);
-
-  // 따라잡는 중이면 다음 밀린 날로 바로 이어 간다.
-  const next = status.missed.find((d) => d > day);
-  if (!isToday && next) {
-    root.append(h('div', { class: 'after' }, linkItem(`#/read/day/${next}`, '다음 밀린 날', planEntry(next).label)));
-  } else if (!isToday && status.today !== null) {
-    root.append(h('div', { class: 'after' }, linkItem('#/read', '오늘 통독', planEntry(status.today).label)));
-  }
-
   root.append(
     doneFab(
       '읽었습니다',
-      () => read.has(day),
-      (done) => {
-        store.setRead(status.year, day, done);
-        if (done) read.add(day);
-        else read.delete(day);
-      },
+      () => store.isRead(date),
+      (done) => store.setRead(date, done),
     ),
   );
 }
 
-function chapter(p: PassageText, isKey: boolean): HTMLElement {
-  const book = bookOf(p.book)!;
-  const name = `${book.ko} ${p.chapter}${p.book === 'Ps' ? '편' : '장'}`;
-  return h(
-    'section',
-    { class: 'chapter' },
-    h('h3', null, name, isKey ? h('span', { class: 'role' }, h('span', { class: 'sr' }, ', '), '핵심장') : null),
-    otherVersions(p, name),
-    ...p.verses.map((v) => h('p', { class: 'verse' }, h('span', { class: 'vn' }, String(v.verse)), v.text)),
-  );
+/** 상단 바의 달력 단추(말씀 화면에서만, 설정 단추 왼쪽) */
+export function calendarButton(today: DateKey, params: string[]): HTMLElement {
+  const button = h('md-icon-button', { 'aria-label': '달력에서 날짜 고르기', 'aria-haspopup': 'dialog' }, icon('calendar_month'));
+  button.addEventListener('click', () => openCalendar(today, viewedDate(today, params)));
+  return button;
 }
 
-/** 같은 장을 다른 역본으로 여는 칩(대한성서공회 페이지, 새 창). 본문은 앱에 싣지 않는다. */
-function otherVersions(p: PassageText, name: string): HTMLElement {
+/** 날짜와 날의 이름(주일·절기의 날) 또는 절기 이름. 오늘이 아니면 오늘로 돌아가는 단추가 앞선다. */
+function head(today: DateKey, date: DateKey, day: LectionaryDay | null): HTMLElement[] {
+  const nodes: HTMLElement[] = [];
+  if (date !== today) {
+    nodes.push(h('p', { class: 'back' }, h('md-text-button', { href: '#/read' }, icon('arrow_back', 'icon'), '오늘 말씀으로')));
+  }
+  nodes.push(dateLine(date, day?.name ?? resolve(date).tone.name));
+  return nodes;
+}
+
+/** 날짜 줄과 칩. 낭독기에는 둘 사이를 끊어 읽힌다("…금요일, 대림절"). */
+function dateLine(date: DateKey, name: string): HTMLElement {
+  return h('h2', { class: 'date-line read-date', 'aria-label': `${formatKo(date)}, ${name}` }, formatKo(date), h('span', { class: 'season' }, name));
+}
+
+/**
+ * 본문 이름 탭. 윗줄은 책, 아랫줄은 장과 절("시편" / "85:1-2, 8-13"). 낭독기에는 이어 쓴 이름("시편 85편 1-2절, 8-13절")으로 읽힌다.
+ * 탭은 화면을 갈아 끼우지 않고 그 본문으로 건너뛴다. 스크롤을 따라 지금 읽는 본문의 탭이 켜진다.
+ */
+function tabs(day: LectionaryDay, sections: HTMLElement[]): HTMLElement {
+  const bar = h('md-tabs', { class: 'lections', 'aria-label': '이날의 본문' });
+  // 건너뛰는 동안에는 지나가는 본문마다 탭이 깜박이지 않게 따라가기를 멈춘다.
+  let pausedUntil = 0;
+
+  const jump = (index: number) => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const title = sections[index].querySelector('h3')!;
+    pausedUntil = performance.now() + (reduced ? 100 : 900);
+    if (index === 0) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    else title.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    title.focus({ preventScroll: true });
+  };
+
+  day.readings.forEach((reading, index) => {
+    const label = refLabel(reading.ref);
+    const tab = h(
+      'md-primary-tab',
+      { 'aria-label': label.long, ...(index === 0 ? { active: '' } : {}) },
+      h('span', { class: 'tab-label' }, h('span', { class: 'tab-book' }, label.book), h('span', { class: 'tab-ref' }, label.ref)),
+    );
+    // md-tabs의 change는 코드로 탭을 바꿀 때도 나므로, 건너뛰기는 누를 때에만 한다(켜진 탭을 다시 눌러도 그 본문 처음으로).
+    tab.addEventListener('click', () => jump(index));
+    bar.append(tab);
+  });
+
+  const follow = () => {
+    // 화면을 떼는 신호가 따로 없다. 다시 그려져 이 탭 줄이 문서에서 빠졌으면 스스로 그만둔다.
+    if (!bar.isConnected) {
+      window.removeEventListener('scroll', follow);
+      return;
+    }
+    if (performance.now() < pausedUntil) return;
+    const line = bar.getBoundingClientRect().bottom + 24;
+    let current = 0;
+    sections.forEach((section, index) => {
+      if (section.getBoundingClientRect().top <= line) current = index;
+    });
+    // 마지막 본문이 짧으면 꼭대기까지 못 올라온다. 바닥에 닿으면 마지막 탭.
+    const page = document.documentElement;
+    if (window.scrollY > 0 && window.innerHeight + window.scrollY >= page.scrollHeight - 2) current = sections.length - 1;
+    if (bar.activeTabIndex !== current) bar.activeTabIndex = current;
+  };
+  window.addEventListener('scroll', follow, { passive: true });
+  return bar;
+}
+
+/** 본문 하나: 이름, 다른 역본 칩, 말씀. 본문마다 따로 불러와 한 책을 못 받아도 나머지는 보인다. */
+function lection(reading: Lection): HTMLElement {
+  const label = refLabel(reading.ref);
+  const text = h('div', { class: 'lection-text' });
+  fillPassages(text, reading.passages, verses);
+  return h('section', { class: 'chapter' }, h('h3', { tabindex: '-1' }, label.long), otherVersions(reading.passages[0], label.head), text);
+}
+
+/** 절들. 범위가 끊기면 띄우고(1-2절, 8-13절), 장이 바뀌면 작은 줄로 알린다(62장). */
+function verses(texts: PassageText[]): Node[] {
+  const out: Node[] = [];
+  texts.forEach((p, i) => {
+    const previous = texts[i - 1];
+    const newChapter = previous !== undefined && previous.chapter !== p.chapter;
+    if (newChapter) out.push(h('p', { class: 'chapter-mark' }, `${p.chapter}${p.book === 'Ps' ? '편' : '장'}`));
+    p.verses.forEach((v, j) => {
+      const gap = j === 0 && previous !== undefined && !newChapter;
+      out.push(h('p', { class: gap ? 'verse gap' : 'verse' }, h('span', { class: 'vn' }, String(v.verse)), v.text));
+    });
+  });
+  return out;
+}
+
+/** 같은 장을 다른 역본으로 여는 칩(대한성서공회 페이지, 새 창). 본문은 앱에 싣지 않는다. 장을 넘는 본문은 첫 장으로 연다. */
+function otherVersions(p: Passage, name: string): HTMLElement {
   return h(
     'div',
     { class: 'versions' },
@@ -150,69 +163,104 @@ function otherVersions(p: PassageText, name: string): HTMLElement {
   );
 }
 
-function renderMissed(root: HTMLElement, view: View): void {
-  const { missed, start } = view.status;
-  if (!missed.length) {
-    root.append(h('p', { class: 'lead-note' }, '밀린 날이 없습니다.'));
-    return;
-  }
-  root.append(h('p', { class: 'lead-note' }, '처음 체크한 날부터 어제까지, 아직 체크하지 않은 날입니다.'));
-  const list = h('md-list', { 'aria-label': '밀린 날' });
-  for (const day of missed) {
-    list.append(
-      h(
-        'md-list-item',
-        { type: 'link', href: `#/read/day/${day}` },
-        h('div', { slot: 'headline' }, planEntry(day).label),
-        h('div', { slot: 'supporting-text' }, `${day}일차 · ${formatShortKo(planDate(day, start)!)}`),
-        icon('chevron_right', 'end'),
-      ),
-    );
-  }
-  root.append(list);
+/** 본문이 실려 있지 않은 날(달력으로는 못 오고, 주소를 직접 넣거나 기간이 지난 뒤) */
+function renderEmpty(root: HTMLElement, today: DateKey, date: DateKey): void {
+  const month = (key: DateKey) => `${Number(key.slice(0, 4))}년 ${Number(key.slice(5, 7))}월`;
+  const action =
+    date !== today && lectionaryOf(today)
+      ? h('md-filled-tonal-button', { href: '#/read' }, '오늘 말씀으로')
+      : h('md-filled-tonal-button', null, '달력 열기');
+  if (!action.hasAttribute('href')) action.addEventListener('click', () => openCalendar(today, date));
+  root.append(
+    dateLine(date, resolve(date).tone.name),
+    h('p', { class: 'read-empty' }, '이날의 본문은 아직 준비되지 않았습니다.'),
+    h('p', { class: 'hint' }, `본문은 ${month(LECTIONARY_RANGE.from)}부터 ${month(LECTIONARY_RANGE.to)}까지 실려 있습니다.`),
+    h('div', { class: 'actions' }, action),
+  );
 }
 
-function renderProgress(root: HTMLElement, view: View, month: string | undefined): void {
-  const { status, read, date } = view;
-  const year = Number(status.year);
-  const [y, m] = /^\d{4}-\d{2}$/.test(month ?? '') ? month!.split('-').map(Number) : date.split('-').map(Number);
-  // 달력은 그해 통독 안에서만 넘긴다(기록이 연도별이다).
-  const shown = y === year ? m : Number(date.slice(5, 7));
-  const pad = (n: number) => String(n).padStart(2, '0');
+/**
+ * 말씀 달력(대화창). 달은 대화창 안에서 넘기고 주소는 바꾸지 않는다. 날짜를 누르면 닫히고 그날 본문으로 간다.
+ * 읽은 날은 면과 점, 주일과 절기의 날은 굵은 주색, 오늘은 고리, 지금 보는 날은 채운 면.
+ */
+function openCalendar(today: DateKey, viewing: DateKey): void {
+  const first = LECTIONARY_RANGE.from.slice(0, 7);
+  const last = LECTIONARY_RANGE.to.slice(0, 7);
+  const clamp = (ym: string) => (ym < first ? first : ym > last ? last : ym);
+  let shown = clamp(viewing.slice(0, 7));
 
-  root.append(
-    h('p', { class: 'percent' }, `${status.percent}%`),
-    h('p', { class: 'read-meta' }, `${planConfig.totalDays}일 중 ${status.done}일을 읽었습니다.`),
-  );
-
-  // 맨 앞·맨 뒤 달에서는 단추를 끈다(자리는 남겨 달 이름이 가운데에 있게)
-  const step = (to: number, name: string, glyph: string) =>
-    to >= 1 && to <= 12
-      ? h('md-icon-button', { href: `#/read/progress/${year}-${pad(to)}`, 'aria-label': name }, icon(glyph))
-      : h('md-icon-button', { disabled: '', 'aria-label': name }, icon(glyph));
-  const nav = h(
-    'div',
-    { class: 'month' },
-    step(shown - 1, '지난달', 'chevron_left'),
-    h('h2', null, `${year}년 ${shown}월`),
-    step(shown + 1, '다음 달', 'chevron_right'),
-  );
-
+  const title = h('div', { class: 'month' });
   const grid = h('div', { class: 'calendar' });
-  for (const w of WEEKDAYS_KO) grid.append(h('span', { class: 'wd', 'aria-hidden': 'true' }, w));
-  for (const cell of monthCells(year, shown, read)) {
-    if (!cell) {
-      grid.append(h('span', null));
-      continue;
+  const { body, actions, close } = openDialog(title, undefined, '말씀 달력');
+  // 달력을 연 채 뒤로 가기 등으로 화면이 바뀌면 달력도 닫는다.
+  window.addEventListener('hashchange', close, { once: true });
+
+  const step = (delta: number, name: string, glyph: string): HTMLElement => {
+    const [y, m] = shown.split('-').map(Number);
+    const to = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+    const button = h('md-icon-button', { 'aria-label': name }, icon(glyph));
+    // 맨 앞·맨 뒤 달에서는 단추를 끈다(자리는 남겨 달 이름이 가운데에 있게)
+    if (to < first || to > last) button.setAttribute('disabled', '');
+    else
+      button.addEventListener('click', () => {
+        shown = to;
+        draw();
+      });
+    return button;
+  };
+
+  const draw = () => {
+    const [y, m] = shown.split('-').map(Number);
+    title.replaceChildren(step(-1, '지난달', 'chevron_left'), h('span', { 'aria-live': 'polite' }, `${y}년 ${m}월`), step(1, '다음 달', 'chevron_right'));
+
+    const cells: HTMLElement[] = WEEKDAYS_KO.map((w) => h('span', { class: 'wd', 'aria-hidden': 'true' }, w));
+    for (const cell of monthCells(y, m)) {
+      if (!cell) {
+        cells.push(h('span', { class: 'cell' }));
+        continue;
+      }
+      const d = String(Number(cell.date.slice(8)));
+      if (!cell.has) {
+        cells.push(h('span', { class: 'cell off' }, d));
+        continue;
+      }
+      const read = store.isRead(cell.date);
+      const current = cell.date === viewing;
+      const classes = ['cell', cell.name || cell.sunday ? 'feast' : '', read ? 'read' : '', cell.date === today ? 'today' : '', current ? 'current' : ''];
+      const label = [
+        `${m}월 ${d}일 (${WEEKDAYS_KO[weekdayOf(parseKey(cell.date))]})`,
+        cell.name,
+        cell.date === today ? '오늘' : null,
+        read ? '읽음' : null,
+        current ? '지금 보는 날' : null,
+      ];
+      const attrs: Record<string, string> = {
+        class: classes.filter(Boolean).join(' '),
+        href: hrefOf(cell.date, today),
+        'aria-label': label.filter(Boolean).join(', '),
+      };
+      if (current) Object.assign(attrs, { 'aria-current': 'date', autofocus: '' });
+      const link = pressable(h('a', attrs, d));
+      link.addEventListener('click', (event) => {
+        // 지금 보는 날이면 닫기만 한다. 다른 날이면 닫고, 주소가 바뀌어 그날 본문이 그려진다.
+        if (current) event.preventDefault();
+        close();
+      });
+      cells.push(link);
     }
-    const d = String(Number(cell.date.slice(8)));
-    const cls = `cell${cell.read ? ' read' : ''}${cell.date === date ? ' today' : ''}`;
-    if (cell.day === null) {
-      grid.append(h('span', { class: `${cls} off` }, d));
-    } else {
-      const label = `${formatShortKo(cell.date)}, ${cell.day}일차${cell.read ? ', 읽음' : ''}`;
-      grid.append(pressable(h('a', { class: cls, href: `#/read/day/${cell.day}`, 'aria-label': label }, d)));
-    }
-  }
-  root.append(nav, grid, h('p', { class: 'hint' }, '날짜를 누르면 그날 본문이 열립니다.'));
+    // 달마다 높이가 달라지지 않게 늘 여섯 줄(빈칸도 칸의 높이를 가진다)
+    while (cells.length < 7 * 7) cells.push(h('span', { class: 'cell' }));
+    grid.replaceChildren(...cells);
+  };
+  draw();
+
+  body.append(grid, h('p', { class: 'hint' }, '점은 읽은 날, 굵은 날짜는 주일과 절기의 날입니다.'));
+  const toToday = h('md-text-button', null, '오늘 말씀으로');
+  toToday.addEventListener('click', () => {
+    close();
+    if (viewing !== today) location.hash = '#/read';
+  });
+  const done = h('md-text-button', null, '닫기');
+  done.addEventListener('click', close);
+  actions.append(toToday, done);
 }

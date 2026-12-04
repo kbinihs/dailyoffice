@@ -2,7 +2,6 @@
 // 스크롤 하나에 모두 펼쳐 둔다(접기 없음). 기록은 이 기기에만 남고 서버로 보내지 않는다.
 import type { DateKey } from '../core/date.ts';
 import { FONT_PX, parseBackup, toBackup } from '../data/backup.ts';
-import { planConfig } from '../data/content.ts';
 import * as store from '../data/store.ts';
 import { applyDisplay, applyTone } from '../display.ts';
 import { installGuide } from '../install.ts';
@@ -147,7 +146,7 @@ function recordsSection(date: DateKey, say: (text: string) => void, status: HTML
     const { prayerDays, readDays, people } = added;
     say(
       prayerDays || readDays || people
-        ? `가져왔습니다. 새로 더해진 것: 기도한 날 ${prayerDays}일, 통독 ${readDays}일, 이름 ${people}명. 설정은 파일 쪽을 따랐습니다.`
+        ? `가져왔습니다. 새로 더해진 것: 기도한 날 ${prayerDays}일, 말씀 읽은 날 ${readDays}일, 이름 ${people}명. 설정은 파일 쪽을 따랐습니다.`
         : '가져왔습니다. 이미 같은 기록이 있어 새로 더해진 것은 없습니다. 설정은 파일 쪽을 따랐습니다.',
     );
   });
@@ -157,7 +156,7 @@ function recordsSection(date: DateKey, say: (text: string) => void, status: HTML
 
   return section(
     '기록',
-    h('p', { class: 'note' }, '기도·통독 체크, 이름, 설정을 파일 하나로 받아 다른 기기에서 가져올 수 있습니다.'),
+    h('p', { class: 'note' }, '기도·말씀 체크, 이름, 설정을 파일 하나로 받아 다른 기기에서 가져올 수 있습니다.'),
     h('div', { class: 'actions' }, exportButton, importButton),
     file,
     h('p', { class: 'note' }, '가져오면 이 기기 기록에 더해집니다. 같은 날의 체크는 합쳐지고, 설정은 파일 쪽을 따릅니다.'),
@@ -185,7 +184,7 @@ function confirmClear(onDone: (message: string) => void): void {
   });
   no.addEventListener('click', close);
   body.append(
-    h('p', null, '기도·통독 체크, 이름, 설정이 이 기기에서 사라지고 되돌릴 수 없습니다.'),
+    h('p', null, '기도·말씀 체크, 이름, 설정이 이 기기에서 사라지고 되돌릴 수 없습니다.'),
     h('p', { class: 'note' }, '나중에 다시 쓰려면 먼저 기록을 내보내 두세요.'),
   );
   actions.append(no, yes);
@@ -202,7 +201,11 @@ function aboutSection(): HTMLElement {
       ...item('기도문', 'The Book of Common Prayer (2019), Anglican Church in North America의 일일 기도와 절기 기도를 우리말로 옮겼습니다.'),
       ...item('성경', '성경전서 개역한글판 © 대한성서공회'),
       ...item('주기도문', '새주기도문'),
-      ...item('통독표', planConfig.planTitle),
+      ...item(
+        '성서정과',
+        'Revised Common Lectionary, Copyright © 1992 Consultation on Common Texts. Used by permission.',
+        'Revised Common Lectionary Daily Readings, Copyright © 2005 Consultation on Common Texts.',
+      ),
       ...item('기록', '모든 기록은 이 기기에만 남습니다. 서버로 보내지 않습니다.'),
     ),
   );

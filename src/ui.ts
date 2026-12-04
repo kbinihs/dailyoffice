@@ -1,9 +1,6 @@
 // DOM 직접(프레임워크 없음, design.md 10절). 화면들이 같이 쓰는 작은 도구와 M3 조각.
-import { parseKey } from './core/date.ts';
 import type { Passage } from './core/ref.ts';
-import type { Resolved } from './core/resolve.ts';
 import { type PassageText, loadPassages, peekPassages } from './data/bible.ts';
-import { planConfig, planEntry } from './data/content.ts';
 
 type Child = Node | string | null | undefined | false;
 
@@ -32,16 +29,8 @@ export function pressable<T extends HTMLElement>(el: T): T {
   return el;
 }
 
-/** 오늘 통독 한 줄: 범위, 또는 쉬는 날·마친 뒤의 문구 */
-export function readingLine(r: Resolved): string {
-  if (r.planDay !== null) return `${planEntry(r.planDay).label} (${r.planDay}일차)`;
-  if (planConfig.restWeekdays.includes(r.weekday)) return r.weekday === 0 ? '주일 — 통독 쉼' : '통독 쉬는 날';
-  if (planConfig.startDate && parseKey(r.date) < parseKey(planConfig.startDate)) return '통독 시작 전';
-  return '올해 통독표를 마쳤습니다';
-}
-
-/** M3 작은 상단 바: 제목과 설정 단추(설정 화면에서는 뒤로 단추). */
-export function topBar(title: Node | string, opts: { back?: () => void } = {}): HTMLElement {
+/** M3 작은 상단 바: 제목과 설정 단추(설정 화면에서는 뒤로 단추). action은 설정 단추 왼쪽에 놓는 그 화면만의 단추(말씀의 달력). */
+export function topBar(title: Node | string, opts: { back?: () => void; action?: Node } = {}): HTMLElement {
   const inner = h('div', { class: opts.back ? 'topbar-inner has-back' : 'topbar-inner' });
   if (opts.back) {
     const back = h('md-icon-button', { 'aria-label': '뒤로' }, icon('arrow_back'));
@@ -49,11 +38,12 @@ export function topBar(title: Node | string, opts: { back?: () => void } = {}): 
     inner.append(back);
   }
   inner.append(h('h1', null, title));
+  if (opts.action) inner.append(opts.action);
   if (!opts.back) inner.append(h('md-icon-button', { href: '#/settings', 'aria-label': '설정' }, icon('settings')));
   return h('header', { class: 'topbar' }, inner);
 }
 
-/** 다른 화면으로 가는 한 줄(M3 list item): "다음 밀린 날", "오늘 통독" */
+/** 다른 화면으로 가는 한 줄(M3 list item): "오늘의 말씀" */
 export function linkItem(href: string, headline: string, supporting: string): HTMLElement {
   return h(
     'md-list',
@@ -114,10 +104,12 @@ export function fillPassages(
  * 바깥을 누르거나 Esc로 닫을 때는 close 이벤트로 같은 일을 한다(이벤트가 늦거나 오지 않는 브라우저가 있어 그것에만 기대지 않는다).
  */
 export function openDialog(
-  title: string,
+  title: string | Node,
   onClose?: () => void,
+  label?: string,
 ): { body: HTMLElement; actions: HTMLElement; close: () => void } {
-  const dialog = h('md-dialog', null);
+  // 머리에 글 대신 다른 것(달력의 달 넘기기)을 두면 대화창의 이름을 따로 붙인다.
+  const dialog = h('md-dialog', label ? { 'aria-label': label } : null);
   const body = h('div', { slot: 'content' });
   const actions = h('div', { slot: 'actions' });
   dialog.append(h('div', { slot: 'headline' }, title), body, actions);

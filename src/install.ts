@@ -71,7 +71,7 @@ export function installGuide(): Node[] {
         ),
         why,
         // iOS는 7일 동안 열지 않은 사이트의 저장 공간을 지울 수 있다(홈 화면 앱은 그러지 않는다).
-        h('p', { class: 'note' }, 'iPhone에서는 홈 화면에 두어야 기도·통독 기록이 지워지지 않고 남습니다.'),
+        h('p', { class: 'note' }, 'iPhone에서는 홈 화면에 두어야 기도·말씀 기록이 지워지지 않고 남습니다.'),
       ];
     case 'prompt': {
       const button = h('md-filled-tonal-button', null, icon('install_mobile', 'icon'), '설치');

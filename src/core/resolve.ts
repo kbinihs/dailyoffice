@@ -107,30 +107,6 @@ export function planIndex(date: DateKey, config: PlanConfig = planConfig): numbe
   return planOf(parseKey(date), config);
 }
 
-/** 그 날짜가 속한 통독의 시작일. startDate가 없으면 그해 1월 1일. */
-export function planStart(date: DateKey, config: PlanConfig = planConfig): DateKey {
-  return config.startDate ?? `${date.slice(0, 4)}-01-01`;
-}
-
-/** 시작일부터 센 n일차의 날짜. 일차가 범위 밖이면 null */
-export function planDate(day: number, start: DateKey, config: PlanConfig = planConfig): DateKey | null {
-  if (!Number.isInteger(day) || day < 1 || day > config.totalDays) return null;
-  let count = 0;
-  for (let n = parseKey(start); ; n++) {
-    if (!config.restWeekdays.includes(weekdayOf(n)) && ++count === day) return toKey(n);
-  }
-}
-
-/** date 전날까지 지나간 일차 수(0~totalDays). 밀린 날을 셀 때 쓴다. */
-export function planDaysBefore(date: DateKey, config: PlanConfig = planConfig): number {
-  const end = parseKey(date);
-  let count = 0;
-  for (let n = parseKey(planStart(date, config)); n < end; n++) {
-    if (!config.restWeekdays.includes(weekdayOf(n))) count++;
-  }
-  return Math.min(count, config.totalDays);
-}
-
 /** 기준 해의 절기 기준일. 검산표(seasons.json check)와 맞춰 보는 데 쓴다. */
 export function seasonAnchors(year: number): Record<string, DateKey | null> {
   const out: Record<string, DateKey | null> = {};

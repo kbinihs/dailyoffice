@@ -406,6 +406,29 @@
   --md-sys-color-inverse-on-surface: #303033;
 }
 
+/* 첫 화면(src/splash.ts)도 절기 색: 밝게는 주색 면에 흰 글자, 어둡게는 깊은 주색 면(primary-container)에 밝은 글자.
+   글자·바탕 짝은 위 토큰의 on-primary/primary, on-primary-container/primary-container라 명암비 검사에 이미 들어 있다.
+   절기 색을 끄면(data-tone 없음) 교회 보라 그대로. */
+:root[data-tone] {
+  --app-splash-bg: var(--md-sys-color-primary);
+  --app-on-splash: var(--md-sys-color-on-primary);
+  --app-ray: var(--md-sys-color-primary-container);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-tone] {
+    --app-splash-bg: var(--md-sys-color-primary-container);
+    --app-on-splash: var(--md-sys-color-on-primary-container);
+    --app-ray: var(--md-sys-color-primary);
+  }
+}
+
+:root[data-theme='dark'][data-tone] {
+  --app-splash-bg: var(--md-sys-color-primary-container);
+  --app-on-splash: var(--md-sys-color-on-primary-container);
+  --app-ray: var(--md-sys-color-primary);
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -467,6 +490,8 @@ main {
   margin: 0 auto;
   padding: var(--topbar-height) 1rem calc(var(--navbar-height) + 2rem + env(safe-area-inset-bottom));
   outline: none;
+  /* 본문 속 컴포넌트(칩의 글자 등)는 안에서 z-index 1을 쓴다. 한 겹으로 묶어 두지 않으면 고정된 상단 바(z-index 1) 위로 비쳐 올라온다. */
+  isolation: isolate;
 }
 
 main:has(.fab-bar) {
@@ -797,6 +822,12 @@ a.card-link {
   --md-focus-ring-shape: var(--md-sys-shape-corner-large);
 }
 
+.card-readings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .card-reading {
   font: 400 1rem/1.5rem var(--font-nanum);
 }
@@ -948,41 +979,69 @@ a.card-link {
 }
 
 /* ── 말씀 ───────────────────────────────────────── */
+/* 본문 이름 탭: 상단 바 밑에 붙어 다닌다. 윗줄은 책, 아랫줄은 장과 절. 글자 크기 설정은 따르지 않는다(늘 한 줄에 서너 칸). */
 md-tabs {
+  position: sticky;
+  /* 아래로 지나가는 본문의 칩(안쪽 z-index 1)보다 위 */
+  z-index: 2;
+  top: var(--topbar-height);
   margin: 0 -1rem;
+  --md-primary-tab-container-height: 3.5rem;
   --md-primary-tab-container-color: var(--md-sys-color-surface);
   --md-primary-tab-label-text-font: var(--font-noto);
 }
 
-.today-line {
-  margin: 1rem 0 0.25rem;
-  font: 400 1.5rem/2rem var(--font-noto);
+/* 본문이 스크롤되면 상단 바와 한 면이 된다 */
+body.scrolled md-tabs {
+  --md-primary-tab-container-color: var(--md-sys-color-surface-container);
 }
 
-.read-meta {
-  font: 400 0.875rem/1.25rem var(--font-nanum);
-  color: var(--md-sys-color-on-surface-variant);
+md-primary-tab {
+  padding: 0 0.375rem;
+}
+
+.tab-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tab-book {
+  font: 500 0.875rem/1.25rem var(--font-noto);
+}
+
+.tab-ref {
+  font: 400 0.75rem/1rem var(--font-noto);
+  font-variant-numeric: tabular-nums;
 }
 
 .back {
   margin: 0.5rem 0 0 -0.75rem;
 }
 
-.read-title {
-  margin: 0.5rem 0 0.25rem;
-  font: 400 1.5rem/2rem var(--font-noto);
+.read-date {
+  margin: 1rem 0 0;
+  flex-wrap: wrap;
 }
 
-.read-rest {
+.back + .read-date {
+  margin-top: 0.25rem;
+}
+
+.read-empty {
   margin: 1.5rem 0 0;
   font: 400 1.5rem/2rem var(--font-noto);
 }
 
 .scripture .chapter h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin: 2.5rem 0 0.75rem;
+  /* 탭을 눌러 건너뛸 때 상단 바와 탭 줄에 가리지 않게 */
+  scroll-margin-top: calc(var(--topbar-height) + 3.5rem + 1rem);
+  outline: none;
+}
+
+.scripture .chapter:first-child h3 {
+  margin-top: 1.5rem;
 }
 
 .scripture .versions {
@@ -991,16 +1050,21 @@ md-tabs {
   margin: 0 0 0.75rem;
 }
 
-.scripture .role {
-  font: 500 0.75rem/1rem var(--font-noto);
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: var(--md-sys-shape-corner-small);
-  padding: 0.125rem 0.5rem;
-}
-
 .scripture .verse {
   margin: 0 0 0.5rem;
   font: 400 var(--reading-size) / 1.78 var(--font-nanum);
+}
+
+/* 범위가 끊기는 곳(1-2절, 8-13절) */
+.scripture .verse.gap {
+  margin-top: 1.5rem;
+}
+
+/* 본문이 다음 장으로 넘어가는 곳 */
+.scripture .chapter-mark {
+  margin: 1.5rem 0 0.5rem;
+  font: 500 0.875rem/1.25rem var(--font-noto);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .scripture .rubric,
@@ -1017,27 +1081,13 @@ md-list {
   --md-list-item-supporting-text-font: var(--font-nanum);
 }
 
-.lead-note {
-  margin: 1rem 0 0;
-  font: 400 0.875rem/1.25rem var(--font-nanum);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.percent {
-  margin: 1.5rem 0 0;
-  font: 400 2.75rem/3.25rem var(--font-noto);
-  color: var(--md-sys-color-primary);
-}
-
+/* 말씀 달력(대화창) */
 .month {
+  /* 대화창 머리 칸을 가득 채워 넘기는 단추가 양 끝에, 달 이름이 가운데에 */
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1.5rem;
-}
-
-.month h2 {
-  margin: 0;
   font: 500 1rem/1.5rem var(--font-noto);
 }
 
@@ -1045,7 +1095,6 @@ md-list {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 0.25rem;
-  margin-top: 0.5rem;
   text-align: center;
 }
 
@@ -1065,25 +1114,27 @@ md-list {
   justify-content: center;
   border-radius: var(--md-sys-shape-corner-full);
   font: 400 0.875rem/1 var(--font-noto);
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface);
   text-decoration: none;
   --md-focus-ring-shape: var(--md-sys-shape-corner-full);
 }
 
-/* 통독일은 고리 없이 숫자만(M3 date picker: 오늘만 테두리, 읽은 날만 면). 쉬는 날(.off)보다 굵게 */
-.calendar a.cell:not(.read) {
-  font-weight: 500;
-}
-
+/* 본문이 실리지 않은 날 */
 .calendar .off {
   color: var(--md-sys-color-on-surface-variant);
   opacity: 0.5;
 }
 
-/* 읽은 날은 바탕과 점 둘 다(색만으로 구분하지 않는다) */
+/* 주일과 절기의 날은 굵게. 주색은 쓰지 않는다(대화창 면 위에서 초록·빨강·금의 명암비가 AA에 못 미친다) */
+.calendar .feast {
+  font-weight: 700;
+}
+
+/* 읽은 날은 바탕과 점 둘 다 */
 .calendar .read {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
-  font-weight: 700;
 }
 
 .calendar .read::after {
@@ -1099,6 +1150,13 @@ md-list {
 .calendar .today {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: -2px;
+}
+
+/* 지금 보는 날 */
+.calendar .current {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
 }
 
 .hint {

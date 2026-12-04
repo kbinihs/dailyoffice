@@ -19,7 +19,8 @@
 - `content/offices.json` 세 예식의 순서. `season.collect`는 절기 안에서만 렌더.
 - `content/seasons.json` 절기 경계와 절기 기도 적용 구간, `tones`(날짜 → 전례색·절기 이름·한 줄 설명, 빈 날 없음). `check`에 2026~2030 검산표.
 - `content/psalter-cycle.json` 시편 182일 주기(1년 2독). `dateRule` 참고.
-- `content/plan.csv` + `plan-config.json` 통독표(일차 기준, 일요일 제외 주 6일, 매년 1월 1일 시작).
+- `content/lectionary.json` 성서정과: 날짜 → 그날의 본문 범위(2026-01-01 ~ 2027-12-31). 말씀 화면·홈 카드·아침 기도 끝 줄이 쓴다(`src/reading/lectionary.ts`). 손으로 고치지 않는다. 기간을 늘릴 때 원천 페이지를 받아 `npm run lectionary -- <폴더>`(방법은 `scripts/build-lectionary.mjs` 머리말, 권리는 docs/rights.md).
+- `content/plan.csv` + `plan-config.json` 통독표(일차 기준, 일요일 제외 주 6일, 매년 1월 1일 시작). **보관**: 2026-12-04에 말씀이 성서정과로 바뀌어 화면에서는 쓰지 않는다. `resolve().planDay`와 그 테스트는 남겨 둔다.
 - `content/henry-quotes.json` `slots.home`: 홈의 오늘의 인용. 날마다 다음 편으로 돈다(날 수 % 편 수). 편을 더하거나 빼면 순서가 다시 짜인다. 시간대별 슬롯(morning·midday·evening)과 `elements.json`의 `henry.*` 세 요소는 기도 화면에서 뺐고 보관만 한다.
 - 성경 본문은 `public/bible/krv/<code>.json`(커밋함)으로 책 단위 지연 로드. 원천을 바꿀 때만 `npm run bible -- <원천 data 폴더>`로 다시 만든다(원천은 docs/rights.md, 고정 커밋은 `scripts/build-bible.mjs` 머리말).
 - `generated/plan.json`은 `plan.csv`에서 자동 생성(dev·build·test 전에 돈다). 손으로 고치지 않는다.
@@ -32,7 +33,7 @@
 - 아이콘은 Material Symbols Rounded 선 아이콘 한 결. 새 아이콘을 쓰면 `index.html`의 `icon_names`(알파벳 순)에 더한다. 이모지·채운 아이콘은 쓰지 않는다.
 
 ## 날짜 함수 (design.md 4절)
-`resolve(date)` → `{ weekday, psalterDay, missionIdx, dayIndex, planDay, season, openingKey, collectId }`. 단위 테스트 필수: 연·월 경계, 04시 경계, 12/31·윤년 시편, 통독 주일·시작 전·276일차 이후, 절기 5년 검산표, 성탄절 해 넘김, 12/24가 주일인 해.
+`resolve(date)` → `{ weekday, psalterDay, missionIdx, dayIndex, planDay, season, openingKey, collectId, tone }`. 그날의 말씀은 `lectionaryOf(date)`(본문이 실리지 않은 날은 null). 단위 테스트 필수: 연·월 경계, 04시 경계, 12/31·윤년 시편, 통독 주일·시작 전·276일차 이후, 절기 5년 검산표, 성탄절 해 넘김, 12/24가 주일인 해.
 
 ## 작업 방식
 - 단계는 `docs/implementation_plan.md` 2~6단계 순서대로. 한 단계의 완료 기준을 채우기 전에 다음 단계로 가지 않는다.

@@ -16,7 +16,7 @@
    "morning.collect.weekday",
    "common.grace"
   ],
-  "after": "오늘 통독 링크(주일에는 \"주일 — 통독 쉼\")"
+  "after": "오늘의 말씀 링크(성서정과 본문의 책과 장)"
  },
  "midday": {
   "name": "낮",

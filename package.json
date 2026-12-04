@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "pretest": "npm run plan",
     "test": "node --test tests/*.test.ts",
+    "lectionary": "node scripts/build-lectionary.mjs",
     "prayers:export": "node scripts/prayers.mjs export",
     "prayers:import": "node scripts/prayers.mjs import"
   },
