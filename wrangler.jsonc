@@ -16,7 +16,7 @@
   // 도메인은 Cloudflare에 등록된 minimalstudio.app의 하위 주소. 배포할 때 DNS 기록과 인증서가 함께 만들어진다.
   "routes": [
     {
-      "pattern": "daily.minimalstudio.app",
+      "pattern": "dailyrhythm.minimalstudio.app",
       "custom_domain": true
     }
   ],

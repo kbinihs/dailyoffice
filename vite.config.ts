@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // 카카오톡 미리보기는 og:image가 절대 주소여야 읽는다(index.html의 %VITE_SITE_URL%).
 // GitHub Pages는 배포 워크플로가 VITE_SITE_URL을 넘기고, Cloudflare의 빌드(WORKERS_CI)에서는 wrangler.jsonc의 도메인을 쓴다.
-process.env.VITE_SITE_URL ??= process.env.WORKERS_CI ? 'https://daily.minimalstudio.app/' : 'http://localhost:5173/';
+process.env.VITE_SITE_URL ??= process.env.WORKERS_CI ? 'https://dailyrhythm.minimalstudio.app/' : 'http://localhost:5173/';
 
 const YEAR = 60 * 60 * 24 * 365;
 

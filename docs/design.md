@@ -315,7 +315,7 @@ settings: { fontScale: 1.2, theme: "auto", mode: "solo", lastLeader: "효은" }
 | PWA | vite-plugin-pwa(Workbox) | 오프라인 캐시, 설치 프롬프트 |
 | 저장 | IndexedDB(idb-keyval) | localStorage 5MB 한계 회피. 내보내기 쉬움 |
 | 호스팅 | GitHub Pages + Actions(공개 저장소 `kbinihs/dailyoffice`) | 비용 0. main에 푸시하면 테스트 → 빌드 → 배포. 2026-11-02 [Bin] 결정 |
-| 호스팅(둘째 주소) | Cloudflare Workers 정적 자산, `daily.minimalstudio.app`(`wrangler.jsonc`) | 2026-12-04 [Bin] 결정. 서버 코드 없이 파일만 내준다(규칙 1). Cloudflare 대시보드에서 저장소를 연결하면 푸시마다 테스트 → 빌드 → 배포. wrangler는 의존성에 넣지 않고 배포 때 npx로 쓴다. 기록은 주소(출처)마다 따로 남으므로 GitHub Pages 주소도 그대로 두고, 옮길 때는 설정의 내보내기·가져오기를 쓴다. Cloudflare Web Analytics 같은 분석 기능은 켜지 않는다 |
+| 호스팅(둘째 주소) | Cloudflare Workers 정적 자산, `dailyrhythm.minimalstudio.app`(`wrangler.jsonc`) | 2026-12-04 [Bin] 결정. 서버 코드 없이 파일만 내준다(규칙 1). Cloudflare 대시보드에서 저장소를 연결하면 푸시마다 테스트 → 빌드 → 배포. wrangler는 의존성에 넣지 않고 배포 때 npx로 쓴다. 기록은 주소(출처)마다 따로 남으므로 GitHub Pages 주소도 그대로 두고, 옮길 때는 설정의 내보내기·가져오기를 쓴다. Cloudflare Web Analytics 같은 분석 기능은 켜지 않는다 |
 | 성경 데이터 | 정적 JSON, 책 단위 | 서버 없음. 첫 로드를 작게 |
 | 분석 | 없음 | 개인정보 수집 0 유지 |
 | UI 컴포넌트 | `@material/web`(Google Material 3 웹 컴포넌트, Lit 기반) | 2026-11-02 추가([Bin] 결정). 프레임워크 없이 DOM에 그대로 쓰는 웹 컴포넌트라 "DOM 직접" 원칙과 맞는다. 쓰는 것만 하나씩 가져온다(물결·초점·아이콘·단추·FAB·대화창·슬라이더·탭·칩·목록·입력칸). 실험(labs) 컴포넌트는 쓰지 않는다. 트레이드오프: 번들이 커지고(lit 포함), 컴포넌트 안쪽(그림자 DOM)은 `--md-*` 변수로만 꾸민다 |
