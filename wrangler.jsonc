@@ -20,6 +20,6 @@
       "custom_domain": true
     }
   ],
-  // 도메인이 붙은 것을 확인하기 전까지는 workers.dev 주소도 열어 둔다. 확인한 뒤 false로 바꿔도 된다.
-  "workers_dev": true
+  // 주소는 위의 도메인 하나만 연다. workers.dev 주소는 끈다(주소가 여럿이면 기록이 주소마다 따로 남는다).
+  "workers_dev": false
 }
