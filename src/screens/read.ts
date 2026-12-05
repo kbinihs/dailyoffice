@@ -1,9 +1,9 @@
 // 말씀 화면(design.md 6.2): 그날의 성서정과 본문.
 // 위의 탭은 그날 본문들의 이름이고, 본문은 한 스크롤에 이어 싣는다. 탭을 누르면 그 본문으로 건너뛰고, 읽어 내려가면 탭이 따라온다.
 // 상단 바의 달력 단추로 다른 날을 고른다. #/read (오늘)  #/read/YYYY-MM-DD (고른 날)
-import { type DateKey, WEEKDAYS_KO, formatKo, parseKey, weekdayOf } from '../core/date.ts';
+import { type DateKey, WEEKDAYS_KO, dayNumber, formatKo, parseKey, toKey, weekdayOf } from '../core/date.ts';
 import type { Passage } from '../core/ref.ts';
-import { resolve } from '../core/resolve.ts';
+import { type Tone, resolve, toneOf } from '../core/resolve.ts';
 import type { PassageText } from '../data/bible.ts';
 import * as store from '../data/store.ts';
 import { LECTIONARY_RANGE, type Lection, type LectionaryDay, lectionaryOf, monthCells, refLabel } from '../reading/lectionary.ts';
@@ -191,7 +191,12 @@ function openCalendar(today: DateKey, viewing: DateKey): void {
 
   const title = h('div', { class: 'month' });
   const grid = h('div', { class: 'calendar' });
+  // 절기의 띠와 범례는 절기 색을 켰을 때만(설정)
+  const banded = store.settings().seasonColor;
+  const legend = h('p', { class: 'legend' });
   const { body, actions, close } = openDialog(title, undefined, '말씀 달력');
+  // 여섯 줄에 띠와 범례까지 있어 대화창의 기본 높이를 넘는다(style.css md-dialog.tall)
+  body.parentElement?.classList.add('tall');
   // 달력을 연 채 뒤로 가기 등으로 화면이 바뀌면 달력도 닫는다.
   window.addEventListener('hashchange', close, { once: true });
 
@@ -214,14 +219,32 @@ function openCalendar(today: DateKey, viewing: DateKey): void {
     title.replaceChildren(step(-1, '지난달', 'chevron_left'), h('span', { 'aria-live': 'polite' }, `${y}년 ${m}월`), step(1, '다음 달', 'chevron_right'));
 
     const cells: HTMLElement[] = WEEKDAYS_KO.map((w) => h('span', { class: 'wd', 'aria-hidden': 'true' }, w));
-    for (const cell of monthCells(y, m)) {
+    // 날짜 칸 아래에 그날의 절기 색 띠. 달의 하루 앞·하루 뒤까지 보아 절기가 시작하고 끝나는 자리를 안다.
+    const month = monthCells(y, m);
+    const firstDay = dayNumber(y, m, 1);
+    const tones = banded ? Array.from({ length: month.filter(Boolean).length + 2 }, (_, i) => toneOf(toKey(firstDay - 1 + i))) : [];
+    const seasons = new Map<string, Tone>();
+    const dayBox = (cell: HTMLElement, band: HTMLElement | null = banded ? h('span', { class: 'band' }) : null) => h('div', { class: 'day' }, cell, band);
+    for (const cell of month) {
       if (!cell) {
-        cells.push(h('span', { class: 'cell' }));
+        cells.push(dayBox(h('span', { class: 'cell' })));
         continue;
       }
       const d = String(Number(cell.date.slice(8)));
+      let band: HTMLElement | null = null;
+      let opens: string | null = null;
+      if (banded) {
+        const [before, tone, after] = tones.slice(Number(d) - 1, Number(d) + 2);
+        const starts = before.id !== tone.id;
+        const ends = after.id !== tone.id;
+        const classes = ['band', starts ? 'start' : '', ends ? 'end' : ''];
+        band = h('span', { class: classes.filter(Boolean).join(' '), 'data-tone': tone.color, 'aria-hidden': 'true' });
+        // 낭독기에는 절기가 시작하는 날만 알린다. 하루뿐인 날(성금요일 등)은 날의 이름과 겹치면 다시 말하지 않는다
+        if (starts) opens = ends ? (cell.name === tone.name ? null : tone.name) : `${tone.name} 시작`;
+        seasons.set(tone.id, tone);
+      }
       if (!cell.has) {
-        cells.push(h('span', { class: 'cell off' }, d));
+        cells.push(dayBox(h('span', { class: 'cell off' }, d), band));
         continue;
       }
       const read = store.isRead(cell.date);
@@ -230,6 +253,7 @@ function openCalendar(today: DateKey, viewing: DateKey): void {
       const label = [
         `${m}월 ${d}일 (${WEEKDAYS_KO[weekdayOf(parseKey(cell.date))]})`,
         cell.name,
+        opens,
         cell.date === today ? '오늘' : null,
         read ? '읽음' : null,
         current ? '지금 보는 날' : null,
@@ -246,15 +270,21 @@ function openCalendar(today: DateKey, viewing: DateKey): void {
         if (current) event.preventDefault();
         close();
       });
-      cells.push(link);
+      cells.push(dayBox(link, band));
     }
     // 달마다 높이가 달라지지 않게 늘 여섯 줄(빈칸도 칸의 높이를 가진다)
-    while (cells.length < 7 * 7) cells.push(h('span', { class: 'cell' }));
+    while (cells.length < 7 * 7) cells.push(dayBox(h('span', { class: 'cell' })));
     grid.replaceChildren(...cells);
+    // 범례: 이 달에 든 절기를 차례로. 색만으로 알리지 않게 이름을 함께 적는다
+    legend.replaceChildren(
+      ...[...seasons.values()].map((tone) => h('span', { class: 'legend-item' }, h('span', { class: 'swatch', 'data-tone': tone.color }), tone.name)),
+    );
   };
   draw();
 
-  body.append(grid, h('p', { class: 'hint' }, '점은 읽은 날, 굵은 날짜는 주일과 절기의 날입니다.'));
+  body.append(grid);
+  if (banded) body.append(legend);
+  body.append(h('p', { class: 'hint' }, `점은 읽은 날, 굵은 날짜는 주일과 절기의 날${banded ? ', 날짜 아래의 띠는 절기입니다.' : '입니다.'}`));
   const toToday = h('md-text-button', null, '오늘 말씀으로');
   toToday.addEventListener('click', () => {
     close();

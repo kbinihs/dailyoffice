@@ -17,7 +17,7 @@
 - `content/elements.json` 기도 요소 35개(변형 135). `when`: weekday 0=일…6=토 / cycle3 / season / collect. 요소에 `"rotate": "daily"`면 조건 없는 변형이 날마다 차례로 돈다(낮의 기도, 밤기도의 시편·말씀·기도).
 - 밤 예식은 밤기도(Compline, 2026-11-03). 182일 시편 통독은 아침 예식에 있다. 예식 순서에서 뺀 요소는 `offices.json` `meta.archived`에 적고 보관한다.
 - `content/offices.json` 세 예식의 순서. `season.collect`는 절기 안에서만 렌더.
-- `content/seasons.json` 절기 경계와 절기 기도 적용 구간, `tones`(날짜 → 전례색·절기 이름·한 줄 설명, 빈 날 없음). `check`에 2026~2030 검산표.
+- `content/seasons.json` 절기 경계와 절기 기도 적용 구간, `tones`(날짜 → 전례색·절기 이름·한 줄 설명·절기가 바뀌는 날 첫 화면의 한 줄 `open`, 빈 날 없음). `check`에 2026~2030 검산표.
 - `content/psalter-cycle.json` 시편 182일 주기(1년 2독). `dateRule` 참고.
 - `content/lectionary.json` 성서정과: 날짜 → 그날의 본문 범위(2026-01-01 ~ 2027-12-31). 말씀 화면·홈 카드·아침 기도 끝 줄이 쓴다(`src/reading/lectionary.ts`). 손으로 고치지 않는다. 기간을 늘릴 때 원천 페이지를 받아 `npm run lectionary -- <폴더>`(방법은 `scripts/build-lectionary.mjs` 머리말, 권리는 docs/rights.md).
 - `content/plan.csv` + `plan-config.json` 통독표(일차 기준, 일요일 제외 주 6일, 매년 1월 1일 시작). **보관**: 2026-12-04에 말씀이 성서정과로 바뀌어 화면에서는 쓰지 않는다. `resolve().planDay`와 그 테스트는 남겨 둔다.
@@ -34,7 +34,7 @@
 - 아이콘은 Material Symbols Rounded 선 아이콘 한 결. 새 아이콘을 쓰면 `index.html`의 `icon_names`(알파벳 순)에 더한다. 이모지·채운 아이콘은 쓰지 않는다.
 
 ## 날짜 함수 (design.md 4절)
-`resolve(date)` → `{ weekday, psalterDay, missionIdx, dayIndex, planDay, season, openingKey, collectId, tone }`. 그날의 말씀은 `lectionaryOf(date)`(본문이 실리지 않은 날은 null). 단위 테스트 필수: 연·월 경계, 04시 경계, 12/31·윤년 시편, 통독 주일·시작 전·276일차 이후, 절기 5년 검산표, 성탄절 해 넘김, 12/24가 주일인 해.
+`resolve(date)` → `{ weekday, psalterDay, missionIdx, dayIndex, planDay, season, openingKey, collectId, tone }`. 그날의 말씀은 `lectionaryOf(date)`(본문이 실리지 않은 날은 null). 절기가 바뀌는 날은 `seasonTurn(date)`(어제·오늘의 절기와 끝 날, 그 밖의 날은 null. 그날 첫 화면이 그라데이션으로 넘어가고 홈에 절기 카드가 놓인다), 달력의 띠처럼 색만 볼 때는 `toneOf(date)`. 다른 절기의 색이 필요한 요소에는 색 값 대신 `data-tone`을 붙인다. 단위 테스트 필수: 연·월 경계, 04시 경계, 12/31·윤년 시편, 통독 주일·시작 전·276일차 이후, 절기 5년 검산표, 성탄절 해 넘김, 12/24가 주일인 해, 절기가 바뀌는 날(한 해 열 번).
 
 ## 작업 방식
 - 단계는 `docs/implementation_plan.md` 2~6단계 순서대로. 한 단계의 완료 기준을 채우기 전에 다음 단계로 가지 않는다.

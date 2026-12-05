@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import seasonsJson from '../content/seasons.json' with { type: 'json' };
 import { dayNumber, parseKey, prayerDate, toKey } from '../src/core/date.ts';
-import { planIndex, psalterIndex, resolve, seasonAnchors } from '../src/core/resolve.ts';
+import { planIndex, psalterIndex, resolve, seasonAnchors, seasonTurn, toneOf } from '../src/core/resolve.ts';
 
 function days(from: string, to: string): string[] {
   const out: string[] = [];
@@ -95,6 +95,64 @@ describe('절기 색(전례색)', () => {
       assert.equal(tone(`${year}-01-01`)[0], 'christmas');
       assert.equal(tone(`${year}-01-05`)[0], 'christmas');
       assert.equal(tone(`${year}-01-06`)[0], 'epiphany');
+    }
+  });
+});
+
+describe('절기가 바뀌는 날', () => {
+  test('2026-11-29: 성령강림절 후에서 대림절로, 12월 24일까지', () => {
+    const turn = seasonTurn('2026-11-29')!;
+    assert.deepEqual(turn.from, resolve('2026-11-28').tone);
+    assert.deepEqual(turn.to, resolve('2026-11-29').tone);
+    assert.equal(turn.open, '오늘부터 대림절입니다');
+    assert.equal(turn.until, '2026-12-24');
+  });
+
+  test('절기 안의 날은 null (해가 넘어가는 날도)', () => {
+    for (const date of ['2026-11-28', '2026-11-30', '2026-12-04', '2026-12-24', '2027-01-01', '2027-01-05']) {
+      assert.equal(seasonTurn(date), null, date);
+    }
+  });
+
+  test('2026~2027 한 바퀴: 열 번, 하루뿐인 날은 그날이 끝', () => {
+    const turns: [string, string, string, string][] = [
+      ['2026-12-25', 'advent', 'christmas', '2027-01-05'],
+      ['2027-01-06', 'christmas', 'epiphany', '2027-02-09'],
+      ['2027-02-10', 'epiphany', 'lent', '2027-03-20'],
+      ['2027-03-21', 'lent', 'holyweek', '2027-03-25'],
+      ['2027-03-26', 'holyweek', 'goodfri', '2027-03-26'],
+      ['2027-03-27', 'goodfri', 'holysat', '2027-03-27'],
+      ['2027-03-28', 'holysat', 'easter', '2027-05-15'],
+      ['2027-05-16', 'easter', 'pentecost', '2027-05-16'],
+      ['2027-05-17', 'pentecost', 'ordinary', '2027-11-27'],
+      ['2027-11-28', 'ordinary', 'advent', '2027-12-24'],
+    ];
+    for (const [date, from, to, until] of turns) {
+      const turn = seasonTurn(date)!;
+      assert.deepEqual([turn.from.id, turn.to.id, turn.until], [from, to, until], date);
+    }
+  });
+
+  test('5년 동안 해마다 열 번, 하루뿐인 날은 "오늘은", 이어지는 절기는 "오늘부터"', () => {
+    for (let year = 2026; year <= 2030; year++) {
+      let count = 0;
+      for (let n = dayNumber(year, 1, 1); n <= dayNumber(year, 12, 31); n++) {
+        const date = toKey(n);
+        const turn = seasonTurn(date);
+        if (!turn) continue;
+        count++;
+        assert.ok(turn.until >= date, date);
+        assert.ok(turn.open.startsWith(turn.until === date ? '오늘은 ' : '오늘부터 '), `${date}: ${turn.open}`);
+        assert.ok(turn.open.endsWith('입니다'), `${date}: ${turn.open}`);
+        assert.notEqual(resolve(toKey(parseKey(turn.until) + 1)).tone.id, turn.to.id, `${date}: ${turn.until} 다음 날`);
+      }
+      assert.equal(count, 10, String(year));
+    }
+  });
+
+  test('toneOf는 resolve().tone과 같다', () => {
+    for (let n = parseKey('2026-01-01'); n <= parseKey('2027-12-31'); n++) {
+      assert.deepEqual(toneOf(toKey(n)), resolve(toKey(n)).tone, toKey(n));
     }
   });
 });

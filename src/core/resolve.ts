@@ -25,6 +25,18 @@ export interface Tone {
   desc: string;
 }
 
+/** 절기가 바뀌는 날(전날과 tones의 구간이 다른 날). 첫 화면과 홈이 그날 하루 달라진다. */
+export interface SeasonTurn {
+  /** 어제까지의 절기 */
+  from: Tone;
+  /** 오늘부터의 절기 */
+  to: Tone;
+  /** 첫 화면에 뜨는 한 줄(seasons.json tones의 open) */
+  open: string;
+  /** 새 절기의 마지막 날. 하루뿐인 날(성금요일·성토요일·성령강림일)은 그날 */
+  until: DateKey;
+}
+
 export interface Resolved {
   date: DateKey;
   /** 0=일 … 6=토 */
@@ -66,6 +78,7 @@ interface ToneRange extends Range {
   name: string;
   color: ToneId;
   desc: string;
+  open: string;
 }
 
 interface SeasonRules {
@@ -82,8 +95,6 @@ const PSALTER_CYCLE = 182;
 export function resolve(date: DateKey): Resolved {
   const n = parseKey(date);
   const season = findRange(rules.seasons, n);
-  // tones는 빈 날이 없게 짜여 있다(tests/resolve.test.ts). 혹시 비면 평상시 초록.
-  const tone = findRange(rules.tones, n) ?? rules.tones.find((t) => t.id === 'ordinary')!;
   return {
     date,
     weekday: weekdayOf(n),
@@ -94,8 +105,26 @@ export function resolve(date: DateKey): Resolved {
     season: (season?.id ?? null) as SeasonId | null,
     openingKey: season ? (findRange(season.openingSub ?? [], n)?.id ?? season.id) : null,
     collectId: findRange(rules.collects, n)?.id ?? null,
-    tone: { id: tone.id, name: tone.name, color: tone.color, desc: tone.desc },
+    tone: asTone(toneRange(n)),
   };
+}
+
+/** 그날의 전례색과 절기 이름만. resolve().tone과 같다(달력의 절기 띠처럼 여러 날을 한꺼번에 볼 때 쓴다). */
+export function toneOf(date: DateKey): Tone {
+  return asTone(toneRange(parseKey(date)));
+}
+
+/** 절기가 바뀌는 날이면 어제와 오늘의 절기, 아니면 null. 한 해에 열 번이다. */
+export function seasonTurn(date: DateKey): SeasonTurn | null {
+  const n = parseKey(date);
+  const to = toneRange(n);
+  const from = toneRange(n - 1);
+  if (from.id === to.id) return null;
+  // 먼저 맞는 구간이 이기므로(성금요일이 고난주간을 끊는다) 끝 날은 식이 아니라 하루씩 넘겨 가며 찾는다.
+  // 가장 긴 절기(성령강림절 후)도 일곱 달을 넘지 않는다.
+  let last = n;
+  while (last - n < 366 && toneRange(last + 1).id === to.id) last++;
+  return { from: asTone(from), to: asTone(to), open: to.open, until: toKey(last) };
 }
 
 /** 1월 1일과 7월 2일(윤년 7월 1일)에 1편부터. 364일을 넘는 날은 마지막 분량을 한 번 더. */
@@ -133,6 +162,15 @@ function planOf(n: number, config: PlanConfig): number | null {
 // ── 절기 ──────────────────────────────────────────────
 // seasons.json의 from/to는 "기준일 ± 일수", "MM-DD", "A 또는 B" 꼴이다.
 // 기준 해 Y의 성탄절은 Y+1년 1월 5일까지 가므로, 날짜 하나를 볼 때 그해와 전해를 함께 본다.
+
+/** tones는 빈 날이 없게 짜여 있다(tests/resolve.test.ts). 혹시 비면 평상시 초록. */
+function toneRange(n: number): ToneRange {
+  return findRange(rules.tones, n) ?? rules.tones.find((t) => t.id === 'ordinary')!;
+}
+
+function asTone(t: ToneRange): Tone {
+  return { id: t.id, name: t.name, color: t.color, desc: t.desc };
+}
 
 function findRange<T extends Range>(items: readonly T[], n: number): T | null {
   const year = yearOf(n);

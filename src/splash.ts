@@ -1,7 +1,11 @@
-// 첫 화면(모션). 앱을 처음 열 때 한 번, 1.7초 안에 끝난다. 아무 데나 누르면 바로 넘어간다(디자인 시스템 Splash).
+// 첫 화면(모션). 앱을 처음 열 때 한 번, 여느 날은 1.7초 안에 끝난다. 아무 데나 누르면 바로 넘어간다(디자인 시스템 Splash).
 // 그동안 기록을 불러오고 홈을 그려 두었다가, "매일, 함께"와 십자가가 상단 바의 제목 자리로 날아가 앉으며 색 면이 걷힌다.
 // 면의 색은 그날의 절기 색이다(style.css --app-splash-bg, 절기 색을 끄면 교회 보라).
-import { h } from './ui.ts';
+// 절기가 바뀌는 날(한 해 열 번)에는 어제의 색에서 오늘의 색으로 면이 그라데이션으로 넘어가고, 한 줄이 "오늘부터 ○○입니다"로 바뀐다.
+// 그날은 읽을 틈을 두어 2.8초 머문다(누르면 바로 넘어가는 것은 같다).
+import type { DateKey } from './core/date.ts';
+import { seasonTurn } from './core/resolve.ts';
+import { h, phrases } from './ui.ts';
 
 const RAYS = Array.from({ length: 12 }, (_, i) => {
   const r = ((i * 30 - 90) * Math.PI) / 180;
@@ -10,21 +14,37 @@ const RAYS = Array.from({ length: 12 }, (_, i) => {
 }).join('');
 
 /** 첫 화면을 띄우고, `ready`가 끝나고 최소 시간이 지나면(또는 누르면) 걷는다. */
-export function runSplash(ready: Promise<unknown>): Promise<void> {
+export function runSplash(ready: Promise<unknown>, date: DateKey): Promise<void> {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const splash = h('div', { class: 'splash', role: 'img', 'aria-label': '매일, 함께' });
+  const turn = seasonTurn(date);
+  // 색이 넘어가는 것은 절기 색을 켰고(<html data-tone>) 두 절기의 색이 다를 때만. 사순절 → 고난주간처럼 색이 같으면 글만 바뀐다.
+  const was = turn && document.documentElement.dataset.tone && turn.from.color !== turn.to.color ? turn.from : null;
+  const splash = h('div', {
+    class: turn ? 'splash turn' : 'splash',
+    role: 'img',
+    'aria-label': turn ? `매일, 함께. ${turn.open}. ${turn.to.desc}` : '매일, 함께',
+  });
   splash.innerHTML =
     '<div class="splash-mark">' +
     `<svg class="splash-rays" viewBox="0 0 240 240" aria-hidden="true"><path d="${RAYS}"/></svg>` +
     '<svg class="cross-art" viewBox="0 0 120 120" aria-hidden="true">' +
     '<rect class="bar v" x="54" y="8" width="12" height="104" rx="4"/>' +
     '<rect class="bar h" x="24" y="36" width="72" height="12" rx="4"/></svg></div>' +
-    '<p class="splash-name">매일, 함께</p>' +
-    '<p class="splash-line">하루의 모든 순간을 하나님 앞에서</p>';
+    '<p class="splash-name">매일, 함께</p>';
+  splash.append(h('p', { class: 'splash-line' }, turn ? turn.open : '하루의 모든 순간을 하나님 앞에서'));
+  if (turn) splash.append(h('p', { class: 'splash-sub' }, ...phrases(turn.to.desc)));
+  if (was) {
+    // 어제의 색은 이 요소에 붙인 data-tone으로 정해진다(색 값을 코드에 두지 않는다)
+    splash.prepend(
+      h('div', { class: 'splash-wash', 'data-tone': was.color }),
+      h('p', { class: 'splash-was' }, `어제까지 ${was.name}`),
+    );
+  }
   document.body.append(splash);
   requestAnimationFrame(() => splash.classList.add('play'));
 
-  const shown = new Promise((r) => setTimeout(r, reduce ? 300 : 1200));
+  const hold = turn ? (reduce ? 2000 : 2800) : reduce ? 300 : 1200;
+  const shown = new Promise((r) => setTimeout(r, hold));
   const skipped = new Promise((r) => splash.addEventListener('click', r, { once: true }));
   return Promise.race([Promise.all([shown, ready]), Promise.all([skipped, ready])]).then(() => lift(splash, reduce));
 }
@@ -56,6 +76,8 @@ async function lift(splash: HTMLElement, reduce: boolean): Promise<void> {
 
   // 그리던 모션은 끝 장면으로 넘기고, 그 자리에서 잰다
   for (const a of splash.getAnimations({ subtree: true })) a.finish();
+  // 절기가 바뀌는 날의 색 면은 끝 장면이 오늘의 색 한 가지라, 걷어 내면 뒤의 면(같은 색)이 그대로 이어받는다
+  splash.querySelector('.splash-wash')?.remove();
   const name = splash.querySelector<HTMLElement>('.splash-name')!;
   const art = splash.querySelector<SVGSVGElement>('.cross-art')!;
 
@@ -102,7 +124,7 @@ async function lift(splash: HTMLElement, reduce: boolean): Promise<void> {
       [{ backgroundColor: getComputedStyle(splash).backgroundColor }, { backgroundColor: 'transparent' }],
       { duration: 350, delay: 100, easing: 'linear', fill: 'forwards' },
     ),
-    ...[...splash.querySelectorAll('.splash-rays, .splash-line')].map((el) =>
+    ...[...splash.querySelectorAll('.splash-rays, .splash-line, .splash-sub, .splash-was')].map((el) =>
       el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], fade),
     ),
   ];

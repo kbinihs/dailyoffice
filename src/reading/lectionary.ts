@@ -39,6 +39,18 @@ export function lectionaryOf(date: DateKey): LectionaryDay | null {
   };
 }
 
+const CYCLE = [
+  { cycle: 'A', book: 'Matt' },
+  { cycle: 'B', book: 'Mark' },
+  { cycle: 'C', book: 'Luke' },
+] as const;
+
+/** 성서정과의 해(3년 주기)와 그해 주일에 중심이 되는 복음서. 대림절 첫째 주일에 바뀐다. `adventYear`는 그 대림절이 시작하는 해. */
+export function lectionaryYear(adventYear: number): { cycle: 'A' | 'B' | 'C'; gospel: string } {
+  const { cycle, book } = CYCLE[adventYear % 3];
+  return { cycle, gospel: bookOf(book)!.ko };
+}
+
 const GOSPELS = new Set(['Matt', 'Mark', 'Luke', 'John']);
 const FIRST_NT = BOOKS.findIndex((b) => b.code === 'Matt');
 

@@ -4,6 +4,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import seasonsJson from '../content/seasons.json' with { type: 'json' };
+import { parseKey, toKey } from '../src/core/date.ts';
+import { seasonTurn } from '../src/core/resolve.ts';
 
 const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
 const TONES = [...new Set(seasonsJson.tones.map((t) => t.color))];
@@ -73,4 +75,55 @@ describe('절기 색 명암비', () => {
       assert.deepEqual(Object.keys(dark).sort(), Object.keys(light).sort(), `${tone}: 밝음·어두움 토큰 목록이 다릅니다`);
     });
   }
+
+  // 화면의 절기 색(뿌리의 data-tone) 안에, 다른 절기의 색을 가진 요소(data-tone을 붙인 띠·면)가 놓이는 자리들
+  const themes = [
+    { name: 'light', base: lightBase, of: (tone: string) => tokens(`:root[data-tone='${tone}']`) },
+    { name: 'dark', base: darkBase, of: (tone: string) => tokens(`:root[data-theme='dark'][data-tone='${tone}']`) },
+  ];
+
+  test('달력의 절기 띠: 어느 절기의 화면에서든 대화창 면 위에서 3:1 이상', () => {
+    for (const { name, base, of } of themes) {
+      for (const screen of TONES) {
+        // 대화창(md-dialog)의 면은 surface-container-high. 흰색·검정 절기는 면도 바꾼다
+        const surface = { ...base, ...of(screen) }['surface-container-high'];
+        for (const band of TONES) {
+          const ratio = contrast(of(band).primary, surface);
+          assert.ok(ratio >= 3, `${name}, ${screen} 화면의 ${band} 띠 = ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  });
+
+  // 한 해에 실제로 일어나는 색의 넘어감(어제 → 오늘)
+  const turns = new Map<string, [string, string]>();
+  for (let n = parseKey('2026-01-01'); n <= parseKey('2030-12-31'); n++) {
+    const turn = seasonTurn(toKey(n));
+    if (turn) turns.set(`${turn.from.color}→${turn.to.color}`, [turn.from.color, turn.to.color]);
+  }
+
+  test('절기가 바뀌는 날의 첫 화면: 오늘의 글자색이 어제의 면 위에서도 AA', () => {
+    // style.css의 --app-splash-bg / --app-on-splash: 밝게는 primary / on-primary, 어둡게는 primary-container / on-primary-container
+    const splash = { light: ['primary', 'on-primary'], dark: ['primary-container', 'on-primary-container'] } as const;
+    assert.ok(turns.size >= 8, `넘어감이 ${turns.size}가지뿐입니다`);
+    for (const { name, base, of } of themes) {
+      const [bg, fg] = splash[name as 'light' | 'dark'];
+      for (const [label, [from, to]] of turns) {
+        const ratio = contrast({ ...base, ...of(to) }[fg], { ...base, ...of(from) }[bg]);
+        assert.ok(ratio >= 4.5, `${name}, ${label}: ${fg} on 어제의 ${bg} = ${ratio.toFixed(2)}`);
+      }
+    }
+  });
+
+  test('절기가 바뀌는 날의 홈 카드: 어제와 오늘의 띠가 카드 면(primary-container) 위에서 3:1 이상', () => {
+    for (const { name, base, of } of themes) {
+      for (const [label, [from, to]] of turns) {
+        const card = { ...base, ...of(to) }['primary-container'];
+        for (const bar of [from, to]) {
+          const ratio = contrast(of(bar).primary, card);
+          assert.ok(ratio >= 3, `${name}, ${label}: ${bar} 띠 on 오늘의 primary-container = ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  });
 });

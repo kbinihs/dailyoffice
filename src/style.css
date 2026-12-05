@@ -150,8 +150,10 @@
 }
 
 /* ── 절기 색(전례색): <html data-tone>에 따라 강조색만 바뀐다. 면·본문 글자색은 그대로(흰색·검정만 면까지).
+   뿌리가 아닌 요소에 data-tone을 붙이면 그 안에서만 그 절기의 토큰이 된다(달력의 절기 띠, 절기가 바뀌는 날의 어제 색).
    값은 [Bin]의 팔레트(2026-11-05)를 눌러 쓴 것. 날짜 → 색은 content/seasons.json tones, 명암비는 tests/tones.test.ts가 검사한다. ── */
 
+[data-tone='violet'],
 :root[data-tone='violet'] {
   --md-sys-color-primary: #6b4085;
   --md-sys-color-on-primary: #ffffff;
@@ -162,6 +164,7 @@
   --md-sys-color-inverse-primary: #d4bbea;
 }
 
+[data-tone='blue'],
 :root[data-tone='blue'] {
   --md-sys-color-primary: #3b5a85;
   --md-sys-color-on-primary: #ffffff;
@@ -172,6 +175,7 @@
   --md-sys-color-inverse-primary: #a9c3ea;
 }
 
+[data-tone='green'],
 :root[data-tone='green'] {
   --md-sys-color-primary: #47765b;
   --md-sys-color-on-primary: #ffffff;
@@ -182,6 +186,7 @@
   --md-sys-color-inverse-primary: #a6d0b5;
 }
 
+[data-tone='red'],
 :root[data-tone='red'] {
   --md-sys-color-primary: #b74740;
   --md-sys-color-on-primary: #ffffff;
@@ -192,6 +197,7 @@
   --md-sys-color-inverse-primary: #f0b0a9;
 }
 
+[data-tone='white'],
 :root[data-tone='white'] {
   --md-sys-color-primary: #836327;
   --md-sys-color-on-primary: #ffffff;
@@ -214,6 +220,7 @@
   --md-sys-color-inverse-on-surface: #f5f0e6;
 }
 
+[data-tone='black'],
 :root[data-tone='black'] {
   --md-sys-color-primary: #3a383e;
   --md-sys-color-on-primary: #ffffff;
@@ -237,6 +244,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-tone='violet'],
   :root:not([data-theme='light'])[data-tone='violet'] {
     --md-sys-color-primary: #d4bbea;
     --md-sys-color-on-primary: #3c2250;
@@ -247,6 +255,7 @@
     --md-sys-color-inverse-primary: #6b4085;
   }
 
+  :root:not([data-theme='light']) [data-tone='blue'],
   :root:not([data-theme='light'])[data-tone='blue'] {
     --md-sys-color-primary: #a9c3ea;
     --md-sys-color-on-primary: #15305a;
@@ -257,6 +266,7 @@
     --md-sys-color-inverse-primary: #3b5a85;
   }
 
+  :root:not([data-theme='light']) [data-tone='green'],
   :root:not([data-theme='light'])[data-tone='green'] {
     --md-sys-color-primary: #a6d0b5;
     --md-sys-color-on-primary: #163a26;
@@ -267,6 +277,7 @@
     --md-sys-color-inverse-primary: #47765b;
   }
 
+  :root:not([data-theme='light']) [data-tone='red'],
   :root:not([data-theme='light'])[data-tone='red'] {
     --md-sys-color-primary: #f0b0a9;
     --md-sys-color-on-primary: #5a1a16;
@@ -277,6 +288,7 @@
     --md-sys-color-inverse-primary: #b74740;
   }
 
+  :root:not([data-theme='light']) [data-tone='white'],
   :root:not([data-theme='light'])[data-tone='white'] {
     --md-sys-color-primary: #e6c882;
     --md-sys-color-on-primary: #3e2e08;
@@ -299,6 +311,7 @@
     --md-sys-color-inverse-on-surface: #32302b;
   }
 
+  :root:not([data-theme='light']) [data-tone='black'],
   :root:not([data-theme='light'])[data-tone='black'] {
     --md-sys-color-primary: #cfccd4;
     --md-sys-color-on-primary: #2a282e;
@@ -322,6 +335,7 @@
   }
 }
 
+:root[data-theme='dark'] [data-tone='violet'],
 :root[data-theme='dark'][data-tone='violet'] {
   --md-sys-color-primary: #d4bbea;
   --md-sys-color-on-primary: #3c2250;
@@ -332,6 +346,7 @@
   --md-sys-color-inverse-primary: #6b4085;
 }
 
+:root[data-theme='dark'] [data-tone='blue'],
 :root[data-theme='dark'][data-tone='blue'] {
   --md-sys-color-primary: #a9c3ea;
   --md-sys-color-on-primary: #15305a;
@@ -342,6 +357,7 @@
   --md-sys-color-inverse-primary: #3b5a85;
 }
 
+:root[data-theme='dark'] [data-tone='green'],
 :root[data-theme='dark'][data-tone='green'] {
   --md-sys-color-primary: #a6d0b5;
   --md-sys-color-on-primary: #163a26;
@@ -352,6 +368,7 @@
   --md-sys-color-inverse-primary: #47765b;
 }
 
+:root[data-theme='dark'] [data-tone='red'],
 :root[data-theme='dark'][data-tone='red'] {
   --md-sys-color-primary: #f0b0a9;
   --md-sys-color-on-primary: #5a1a16;
@@ -362,6 +379,7 @@
   --md-sys-color-inverse-primary: #b74740;
 }
 
+:root[data-theme='dark'] [data-tone='white'],
 :root[data-theme='dark'][data-tone='white'] {
   --md-sys-color-primary: #e6c882;
   --md-sys-color-on-primary: #3e2e08;
@@ -384,6 +402,7 @@
   --md-sys-color-inverse-on-surface: #32302b;
 }
 
+:root[data-theme='dark'] [data-tone='black'],
 :root[data-theme='dark'][data-tone='black'] {
   --md-sys-color-primary: #cfccd4;
   --md-sys-color-on-primary: #2a282e;
@@ -409,6 +428,7 @@
 /* 첫 화면(src/splash.ts)도 절기 색: 밝게는 주색 면에 흰 글자, 어둡게는 깊은 주색 면(primary-container)에 밝은 글자.
    글자·바탕 짝은 위 토큰의 on-primary/primary, on-primary-container/primary-container라 명암비 검사에 이미 들어 있다.
    절기 색을 끄면(data-tone 없음) 교회 보라 그대로. */
+[data-tone],
 :root[data-tone] {
   --app-splash-bg: var(--md-sys-color-primary);
   --app-on-splash: var(--md-sys-color-on-primary);
@@ -416,6 +436,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-tone],
   :root:not([data-theme='light'])[data-tone] {
     --app-splash-bg: var(--md-sys-color-primary-container);
     --app-on-splash: var(--md-sys-color-on-primary-container);
@@ -423,6 +444,7 @@
   }
 }
 
+:root[data-theme='dark'] [data-tone],
 :root[data-theme='dark'][data-tone] {
   --app-splash-bg: var(--md-sys-color-primary-container);
   --app-on-splash: var(--md-sys-color-on-primary-container);
@@ -467,6 +489,11 @@ a {
 
 p {
   margin: 0;
+}
+
+/* 문장 한 덩어리(ui.ts phrases): 줄이 넘치면 낱말 하나만 떨어지지 않고 문장 사이에서 끊긴다 */
+.phrase {
+  display: inline-block;
 }
 
 .sr {
@@ -704,6 +731,65 @@ body.scrolled .topbar {
   margin: -0.5rem 0 0;
   font: 400 0.8125rem/1.25rem var(--font-nanum);
   color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 절기가 바뀌는 날: 한 줄 설명 자리에 새 절기를 여는 카드(그날 하루). 인용 카드(짙은 면) 위에 옅은 면으로 놓여 둘이 갈린다 */
+.turn {
+  padding: 1.25rem;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.turn-eyebrow {
+  font: 500 0.75rem/1rem var(--font-noto);
+}
+
+.turn h2 {
+  margin: 0.125rem 0 0;
+  font: 500 2rem/2.5rem var(--font-noto);
+}
+
+.turn-desc {
+  margin-top: 0.375rem;
+  font: 400 0.9375rem/1.375rem var(--font-nanum);
+}
+
+/* 어제의 절기 1 : 오늘의 절기 2. 띠는 하나로 이어지고, 어제의 색이 오른쪽으로 옅어지며 오늘의 색에 스민다(첫 화면과 같은 결) */
+.turn-band {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.375rem 0.25rem;
+  font: 400 0.75rem/1rem var(--font-noto);
+}
+
+.turn-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 0.375rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  overflow: hidden;
+}
+
+.turn-bar-was {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--md-sys-color-primary);
+  -webkit-mask-image: linear-gradient(to right, #000 40%, transparent);
+  mask-image: linear-gradient(to right, #000 40%, transparent);
+}
+
+.turn-to {
+  font-weight: 700;
+}
+
+.turn-note {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  font: 400 0.875rem/1.25rem var(--font-nanum);
 }
 
 .quote {
@@ -1103,11 +1189,76 @@ md-list {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+/* 날짜 칸과 그 아래 절기의 띠를 한 묶음으로 */
+.calendar .day {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 절기의 띠: 날마다 그날의 전례색. 칸 사이 틈(0.25rem)을 양쪽에서 메워 한 주가 한 줄로 이어지고,
+   절기가 시작하고 끝나는 자리에서만 끊겨 끝이 둥글다. 색은 data-tone이 정한다(위 절기 색 토큰).
+   대화창 면 위에서 3:1을 넘고(tests/tones.test.ts), 이름은 아래 범례가 글로 알린다. 빈칸의 띠는 자리만 차지한다 */
+.calendar .band {
+  align-self: stretch;
+  height: 0.1875rem;
+  margin: 0.1875rem -0.125rem 0;
+}
+
+.calendar .band[data-tone] {
+  background: var(--md-sys-color-primary);
+}
+
+.calendar .day:nth-child(7n + 1) .band {
+  margin-left: 0;
+}
+
+.calendar .day:nth-child(7n) .band {
+  margin-right: 0;
+}
+
+.calendar .day .band.start {
+  margin-left: 0.125rem;
+  border-top-left-radius: var(--md-sys-shape-corner-full);
+  border-bottom-left-radius: var(--md-sys-shape-corner-full);
+}
+
+.calendar .day .band.end {
+  margin-right: 0.125rem;
+  border-top-right-radius: var(--md-sys-shape-corner-full);
+  border-bottom-right-radius: var(--md-sys-shape-corner-full);
+}
+
+/* 이 달에 든 절기의 이름. 고난주간이 든 달은 다섯이라 두 줄 자리를 늘 잡아 둔다(달을 넘겨도 대화창 높이가 그대로) */
+.legend {
+  min-height: 2.25rem;
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.25rem 0.75rem;
+  font: 400 0.75rem/1rem var(--font-noto);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.legend .swatch {
+  width: 0.875rem;
+  height: 0.1875rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
 .calendar .cell {
   position: relative;
   aspect-ratio: 1;
   max-width: 3rem;
-  justify-self: center;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1163,6 +1314,10 @@ md-list {
   margin-top: 0.75rem;
   font: 400 0.875rem/1.25rem var(--font-nanum);
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.legend + .hint {
+  margin-top: 0.5rem;
 }
 
 /* ── 설정 ───────────────────────────────────────── */
@@ -1247,6 +1402,11 @@ md-dialog {
   --md-dialog-headline-font: var(--font-noto);
   --md-dialog-supporting-text-font: var(--font-nanum);
   max-width: min(28rem, calc(100vw - 2rem));
+}
+
+/* 말씀 달력: 여섯 줄에 절기의 띠와 범례가 더해져 M3 기본 높이(560px)를 넘는다. 화면이 허락하면 스크롤 없이 다 보이게 */
+md-dialog.tall {
+  max-height: min(40rem, 100% - 3rem);
 }
 
 .add {
@@ -1373,6 +1533,49 @@ body.splash-flying .topbar h1 {
   opacity: 0;
 }
 
+/* ── 절기가 바뀌는 날의 첫 화면 ──
+   어제의 색에서 오늘의 색으로, 금을 긋지 않고 번지듯 넘어간다. 화면 세 배 높이의 면(위 1/3 어제 색, 가운데 1/3 그라데이션,
+   아래 1/3 오늘 색)이 위로 지나가서, 새 색이 새벽빛처럼 아래에서부터 차오른다. 끝 장면은 오늘의 색 한 가지.
+   어제의 색은 이 면에 붙인 data-tone이 정하고(위 절기 색 토큰), 오늘의 색은 .splash가 --splash-now로 내려 준다. */
+.splash.turn {
+  overflow: hidden;
+  --splash-now: var(--app-splash-bg);
+}
+
+.splash-wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 300%;
+  background: linear-gradient(to bottom, var(--app-splash-bg) 33.33%, var(--splash-now) 66.67%);
+  /* 지각 균등 색 공간에서 섞어 가운데가 탁해지지 않게(모르는 브라우저는 윗줄) */
+  background: linear-gradient(to bottom in oklab, var(--app-splash-bg) 33.33%, var(--splash-now) 66.67%);
+  will-change: transform;
+}
+
+/* 어제까지의 절기 이름: 맨 위, 어제의 색이 남아 있는 동안만 */
+.splash-was {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + 2rem) 0 auto;
+  margin: 0;
+  text-align: center;
+  font: 500 0.875rem/1.25rem var(--font-noto);
+  opacity: 0;
+}
+
+.splash.turn .splash-line {
+  margin: 1rem 1.5rem 0;
+  font: 500 1.25rem/1.75rem var(--font-noto);
+  text-align: center;
+}
+
+.splash-sub {
+  margin: 0.375rem 1.5rem 0;
+  font: 400 0.9375rem/1.5rem var(--font-nanum);
+  text-align: center;
+  opacity: 0;
+}
+
 /* 십자가가 그려지고 이름이 올라온다. 모두 950ms 안에 끝난다(하루 세 번 여는 앱이라 붙잡지 않는다) */
 .splash.play .v {
   animation: splash-v 400ms var(--ease-decel) forwards;
@@ -1392,6 +1595,40 @@ body.splash-flying .topbar h1 {
 
 .splash.play .splash-line {
   animation: splash-fade 300ms 650ms var(--ease-standard) forwards;
+}
+
+/* 절기가 바뀌는 날: 십자가가 서고(0.4초) 색이 넘어가기 시작해 2초에 끝난다. 서두르지도 멈칫하지도 않게 처음과 끝만 느리다.
+   새 절기의 한 줄과 설명은 색이 반쯤 넘어왔을 때 뜬다 */
+.splash.play .splash-wash {
+  animation: splash-wash 1600ms 400ms cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+.splash.play .splash-was {
+  animation: splash-was 1700ms linear forwards;
+}
+
+.splash.turn.play .splash-line {
+  animation: splash-fade 400ms 1000ms var(--ease-standard) forwards;
+}
+
+.splash.play .splash-sub {
+  animation: splash-fade 400ms 1300ms var(--ease-standard) forwards;
+}
+
+@keyframes splash-wash {
+  to {
+    transform: translateY(-66.667%);
+  }
+}
+
+@keyframes splash-was {
+  20%,
+  60% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes splash-v {
@@ -1429,13 +1666,17 @@ body.splash-flying .topbar h1 {
   }
 }
 
-/* 움직임 줄이기: 그리지 않고 끝 장면(십자가·햇살·이름·한 줄)을 바로 보인다. 숨기는 것은 없다 */
+/* 움직임 줄이기: 그리지 않고 끝 장면(십자가·햇살·이름·한 줄)을 바로 보인다. 숨기는 것은 없다.
+   절기가 바뀌는 날은 색 면을 가운데(위는 어제 색, 아래는 오늘 색인 그라데이션)에 세워 두고 글을 모두 보인다 */
 @media (prefers-reduced-motion: reduce) {
   .splash.play .v,
   .splash.play .h,
   .splash.play .splash-rays,
   .splash.play .splash-name,
-  .splash.play .splash-line {
+  .splash.play .splash-line,
+  .splash.play .splash-wash,
+  .splash.play .splash-was,
+  .splash.play .splash-sub {
     animation: none;
   }
   .splash .v,
@@ -1446,9 +1687,16 @@ body.splash-flying .topbar h1 {
     opacity: 0.35;
   }
   .splash .splash-name,
-  .splash .splash-line {
+  .splash .splash-line,
+  .splash .splash-sub {
     opacity: 1;
     transform: none;
+  }
+  .splash .splash-wash {
+    transform: translateY(-33.333%);
+  }
+  .splash .splash-was {
+    opacity: 0.9;
   }
   .splash.lift {
     transition: none;

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parseKey, toKey, weekdayOf } from '../src/core/date.ts';
 import { resolve } from '../src/core/resolve.ts';
 import { type BookText, versesOf } from '../src/data/bible.ts';
-import { LECTIONARY_RANGE, lectionaryOf, monthCells, refLabel } from '../src/reading/lectionary.ts';
+import { LECTIONARY_RANGE, lectionaryOf, lectionaryYear, monthCells, refLabel } from '../src/reading/lectionary.ts';
 
 const refs = (date: string) => lectionaryOf(date)!.readings.map((r) => r.ref);
 
@@ -136,6 +136,22 @@ describe('본문 이름', () => {
         const label = refLabel(r.ref);
         assert.ok(label.head && label.long && label.short && !/undefined|NaN/.test(label.long + label.short), `${toKey(n)} ${r.ref}`);
       }
+    }
+  });
+});
+
+describe('성서정과의 해', () => {
+  test('대림절이 시작하는 해로 정한다: 2025 마태, 2026 마가, 2027 누가', () => {
+    assert.deepEqual(lectionaryYear(2025), { cycle: 'A', gospel: '마태복음' });
+    assert.deepEqual(lectionaryYear(2026), { cycle: 'B', gospel: '마가복음' });
+    assert.deepEqual(lectionaryYear(2027), { cycle: 'C', gospel: '누가복음' });
+    assert.deepEqual(lectionaryYear(2028), { cycle: 'A', gospel: '마태복음' });
+  });
+
+  test('대림절 첫째 주일의 복음서와 맞는다', () => {
+    for (const [date, adventYear] of [['2026-11-29', 2026], ['2027-11-28', 2027]] as const) {
+      const gospel = lectionaryOf(date)!.readings.find((r) => r.kind === 'gospel')!;
+      assert.equal(refLabel(gospel.ref).book, lectionaryYear(adventYear).gospel, date);
     }
   });
 });

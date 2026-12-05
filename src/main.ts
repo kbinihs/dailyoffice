@@ -180,4 +180,4 @@ const ready = loadStore().then(() => {
     if (document.visibilityState === 'visible') loadStore().then(render);
   });
 });
-runSplash(ready).then(() => document.getElementById('screen')?.focus({ preventScroll: true }));
+runSplash(ready, currentDate()).then(() => document.getElementById('screen')?.focus({ preventScroll: true }));
