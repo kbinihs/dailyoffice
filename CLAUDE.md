@@ -11,7 +11,7 @@
 6. 기도문 한글 본문은 `content/elements.json`의 `ko`가 정본이다. 코드에 기도문을 하드코딩하지 않는다. 번역을 고칠 때는 `content/translation-notes.md`를 따른다.
 7. 의존성은 `vite`, `vite-plugin-pwa`, `idb-keyval`, `typescript`, `@material/web` 다섯 개를 넘기지 않는다. 프레임워크 없이 DOM 직접(웹 컴포넌트는 `@material/web`의 정식 컴포넌트만, labs 제외). 필요하면 먼저 `docs/design.md` 10절을 고치고 넣는다.
 8. 접기·펼치기(details/accordion) UI를 쓰지 않는다. 기도 화면은 스크롤 하나로 끝까지.
-9. 기도 화면에 경고색·순위·연속 실패 문구를 두지 않는다. 절기 색(전례색)은 강조색만 바꾸고 면·본문은 그대로 둔다. 빨강은 성령강림일 하루뿐이다. 새 색을 넣으면 `tests/tones.test.ts`의 명암비 AA를 통과해야 한다.
+9. 기도 화면에 경고색·순위·연속 실패 문구를 두지 않는다. 절기 색(전례색)은 강조색만 바꾸고 면·본문은 그대로 둔다. 빨강은 성령강림일 하루뿐이다. 새 색을 넣으면 `tests/tones.test.ts`의 명암비 AA를 통과해야 한다. 유리(반투명 + 배경 흐림)는 떠 있는 하단 탭 하나뿐이고 그 비율(`--app-glass-tint`)도 같은 테스트가 지킨다. 본문·카드·대화창에는 유리를 쓰지 않는다(design.md 8절).
 
 ## 데이터 파일 (읽기 전용으로 다룬다)
 - `content/elements.json` 기도 요소 35개(변형 135). `when`: weekday 0=일…6=토 / cycle3 / season / collect. 요소에 `"rotate": "daily"`면 조건 없는 변형이 날마다 차례로 돈다(낮의 기도, 밤기도의 시편·말씀·기도).

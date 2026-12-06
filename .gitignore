@@ -8,3 +8,4 @@ generated/
 .DS_Store
 # Cloudflare(wrangler)가 로컬에 남기는 것
 .wrangler
+.gstack/

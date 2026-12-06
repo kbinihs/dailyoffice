@@ -33,6 +33,12 @@ function contrast(a: string, b: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
+/** 반투명한 면(top을 t만큼)과 그 뒤(under)가 겹쳐 보이는 색 */
+function mix(top: string, under: string, t: number): string {
+  const channel = (hex: string, i: number): number => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(channel(top, i) * t + channel(under, i) * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** 글자 토큰과 그 바탕 토큰 */
 const PAIRS: [string, string][] = [
   ['primary', 'surface'],
@@ -90,6 +96,22 @@ describe('절기 색 명암비', () => {
         for (const band of TONES) {
           const ratio = contrast(of(band).primary, surface);
           assert.ok(ratio >= 3, `${name}, ${screen} 화면의 ${band} 띠 = ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  });
+
+  test('떠 있는 하단 탭(유리): 뒤에 무엇이 와도 탭 이름이 AA', () => {
+    // .navbar의 면은 surface-container를 --app-glass-tint만큼만 깔고 나머지는 뒤가 비친다.
+    // 뒤에 올 수 있는 면: 본문 글자색으로 꽉 찬 면(이론상 최악), 주색 면(인용 카드·채운 단추), 보통 면
+    const tint = Number(/--app-glass-tint:\s*(\d+)%/.exec(css)?.[1]) / 100;
+    assert.ok(tint > 0 && tint <= 1, 'style.css에 --app-glass-tint가 없습니다');
+    for (const { name, base, of } of themes) {
+      for (const tone of [null, ...TONES]) {
+        const all = { ...base, ...(tone ? of(tone) : {}) };
+        for (const behind of ['on-surface', 'primary', 'surface']) {
+          const ratio = contrast(all['on-surface-variant'], mix(all['surface-container'], all[behind], tint));
+          assert.ok(ratio >= 4.5, `${name}, ${tone ?? '기본'}, 뒤가 ${behind}: 탭 이름 = ${ratio.toFixed(2)}`);
         }
       }
     }

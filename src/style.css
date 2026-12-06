@@ -67,8 +67,17 @@
   --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
 
   --topbar-height: 4rem;
-  --navbar-height: 5rem;
+  /* 떠 있는 하단 탭(유리 캡슐): 키, 화면 아래 끝에서 띄우는 거리(홈 표시줄이 있는 기기에서는 그 위에 걸쳐 앉는다), 아래 끝에서 탭 윗변까지 */
+  --navbar-height: 4rem;
+  --navbar-gap: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) - 0.5rem));
+  --navbar-top: calc(var(--navbar-height) + var(--navbar-gap));
   --fab-space: 5.5rem;
+  /* 유리: 면 색을 까는 비율(나머지는 뒤가 흐리게 비친다. 뒤에 무엇이 와도 탭 이름이 AA가 되는 값 — tests/tones.test.ts),
+     윗변의 빛, 가장자리 선, 그림자 */
+  --app-glass-tint: 76%;
+  --app-glass-edge: rgb(255 255 255 / 0.7);
+  --app-glass-line: rgb(28 27 32 / 0.08);
+  --app-glass-shadow: 0 0.5rem 1.5rem rgb(28 27 32 / 0.14), 0 1px 3px rgb(28 27 32 / 0.1);
   /* 소리 내어 읽는 글: 설정의 글자 크기(--font-scale)가 이것만 키운다 */
   --reading-size: calc(1.125rem * var(--font-scale, 1));
   /* 기도·말씀의 요소 제목: 본문보다 한 단계 크게 */
@@ -111,6 +120,9 @@
     --app-on-quote: var(--md-sys-color-on-primary-container);
     --app-quote-muted: var(--md-sys-color-primary);
     --app-splash-bg: #312a56;
+    --app-glass-edge: rgb(255 255 255 / 0.12);
+    --app-glass-line: rgb(255 255 255 / 0.06);
+    --app-glass-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
   }
 }
 
@@ -146,6 +158,9 @@
   --app-on-quote: var(--md-sys-color-on-primary-container);
   --app-quote-muted: var(--md-sys-color-primary);
   --app-splash-bg: #312a56;
+  --app-glass-edge: rgb(255 255 255 / 0.12);
+  --app-glass-line: rgb(255 255 255 / 0.06);
+  --app-glass-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -515,14 +530,33 @@ p {
 main {
   max-width: 37.5rem;
   margin: 0 auto;
-  padding: var(--topbar-height) 1rem calc(var(--navbar-height) + 2rem + env(safe-area-inset-bottom));
+  padding: var(--topbar-height) 1rem calc(var(--navbar-top) + 2rem);
   outline: none;
   /* 본문 속 컴포넌트(칩의 글자 등)는 안에서 z-index 1을 쓴다. 한 겹으로 묶어 두지 않으면 고정된 상단 바(z-index 1) 위로 비쳐 올라온다. */
   isolation: isolate;
 }
 
 main:has(.fab-bar) {
-  padding-bottom: calc(var(--navbar-height) + var(--fab-space) + 2rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--navbar-top) + var(--fab-space) + 2rem);
+}
+
+/* 스크롤 가장자리: 본문이 떠 있는 하단 탭 아래로 지나갈 때, 탭의 윗변부터 화면 아래 끝으로 갈수록 면 색에 잠긴다
+   (탭의 옆과 아래로 글줄 조각이 또렷이 비치지 않게). 탭 위쪽은 건드리지 않아, 색 있는 카드가 뿌옇게 덮이지 않는다.
+   본문 속 칩(안쪽 z-index 1)보다 위, 마침 단추(3)보다 아래. */
+main::after {
+  content: '';
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0 0;
+  height: var(--navbar-top);
+  background: linear-gradient(to top, var(--md-sys-color-surface), transparent);
+  background: linear-gradient(
+    to top,
+    var(--md-sys-color-surface) 0,
+    color-mix(in srgb, var(--md-sys-color-surface) 75%, transparent) var(--navbar-gap),
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .storage-notice {
@@ -591,52 +625,76 @@ body.scrolled .topbar {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-/* ── 하단 탭(M3 navigation bar) ─────────────────── */
+/* ── 하단 탭: 떠 있는 유리 캡슐(design.md 8절 '떠 있는 하단 탭') ── */
+/* 본문 위에 뜬 내비게이션 층. 화면 가장자리에서 띄우고 본문은 그 아래로 지나간다.
+   유리는 배경 흐림을 아는 브라우저에서만 켠다. 모르면 불투명한 면 그대로다. */
 .navbar {
   position: fixed;
   z-index: 1;
-  inset: auto 0 0 0;
-  height: calc(var(--navbar-height) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
+  inset: auto 0 var(--navbar-gap) 0;
+  width: min(calc(100% - 1.5rem), 22rem);
+  height: var(--navbar-height);
+  margin: 0 auto;
+  padding: 0.25rem;
   display: flex;
-  justify-content: center;
+  gap: 0.125rem;
+  border: 1px solid var(--app-glass-line);
+  border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container);
-  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+  box-shadow:
+    inset 0 1px 0 var(--app-glass-edge),
+    var(--app-glass-shadow);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red 50%, blue)) {
+  .navbar {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--app-glass-tint), transparent);
+    -webkit-backdrop-filter: blur(1.25rem) saturate(1.6);
+    backdrop-filter: blur(1.25rem) saturate(1.6);
+  }
+}
+
+/* 투명도 줄이기·대비 높이기 설정에서는 불투명한 면으로 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .navbar {
+    background: var(--md-sys-color-surface-container);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .navbar a {
   flex: 1;
-  max-width: 10rem;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
+  border-radius: var(--md-sys-shape-corner-full);
   color: var(--md-sys-color-on-surface-variant);
   text-decoration: none;
   font: 500 0.75rem/1rem var(--font-noto);
   outline: none;
-}
-
-.navbar .ind {
-  position: relative;
-  width: 4rem;
-  height: 2rem;
-  border-radius: var(--md-sys-shape-corner-full);
-  display: grid;
-  place-items: center;
-  transition: background-color 200ms var(--ease-standard);
+  transition:
+    background-color 200ms var(--ease-standard),
+    color 200ms var(--ease-standard);
   --md-focus-ring-shape: var(--md-sys-shape-corner-full);
 }
 
-.navbar a[aria-current='page'] {
-  color: var(--md-sys-color-on-surface);
-  font-weight: 700;
+/* 아이콘 자리. 안에 든 물결과 초점 고리(index.html)는 자리를 잡지 않은 이 칸을 지나 탭 전체에 깔린다 */
+.navbar .ind {
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
 }
 
-.navbar a[aria-current='page'] .ind {
+/* 지금 탭: 캡슐 안의 캡슐(바깥 모서리와 한 중심). 절기 색은 여기에만 든다. 불투명한 면이라 글자와의 명암비가 늘 같다 */
+.navbar a[aria-current='page'] {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+  font-weight: 700;
 }
 
 /* ── 고르는 단추 묶음(M3 button group): 칸마다 떨어진 둥근 사각형 ── */
@@ -685,10 +743,11 @@ body.scrolled .topbar {
 /* 아래 끝(bottom-end): 읽는 줄의 가운데를 가리지 않게 본문 열의 오른쪽 안쪽에 둔다 */
 .fab-bar {
   position: fixed;
-  z-index: 1;
+  /* 스크롤 가장자리(main::after, 2)보다 위 */
+  z-index: 3;
   left: 0;
   right: 0;
-  bottom: calc(var(--navbar-height) + 1rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--navbar-top) + 0.75rem);
   display: flex;
   justify-content: flex-end;
   padding-right: max(1rem, calc((100% - 37.5rem) / 2 + 1rem));
