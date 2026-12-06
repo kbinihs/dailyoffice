@@ -1,7 +1,8 @@
-// 앱 셸: 첫 화면 모션, 상단 바(말씀에서는 달력 단추가 붙는다), 해시 라우팅(#/home, #/pray, #/read, #/settings)과 하단 탭.
+// 앱 셸: 첫 화면 모션, 상단 바(홈·기도·말씀에는 정보 단추, 말씀에는 달력 단추도 붙는다), 해시 라우팅(#/home, #/pray, #/read, #/settings)과 하단 탭.
 // GitHub Pages에서 새로고침해도 깨지지 않는다.
 import './style.css';
 import './mwc.ts';
+import { aboutButton } from './about.ts';
 import { type DateKey, parseKey, prayerDate } from './core/date.ts';
 import { resolve } from './core/resolve.ts';
 import { loadBook } from './data/bible.ts';
@@ -74,12 +75,16 @@ function render(): void {
   applyTone(date);
   applyDisplay();
 
-  const bar =
-    route === 'home'
-      ? topBar(homeTitle())
-      : route === 'settings'
-        ? topBar(TITLES.settings, { back: () => (location.hash = returnTo) })
-        : topBar(TITLES[route], route === 'read' ? { action: calendarButton(date, params) } : {});
+  let bar: HTMLElement;
+  if (route === 'settings') {
+    bar = topBar(TITLES.settings, { back: () => (location.hash = returnTo) });
+  } else {
+    // 설정 단추 왼쪽: 말씀의 달력, 그리고 그 화면이 따르는 전통을 알려 주는 정보 단추
+    const actions = document.createDocumentFragment();
+    if (route === 'read') actions.append(calendarButton(date, params));
+    actions.append(aboutButton(route));
+    bar = topBar(route === 'home' ? homeTitle() : TITLES[route], { action: actions });
+  }
   document.querySelector('.topbar')?.remove();
   document.body.prepend(bar);
 

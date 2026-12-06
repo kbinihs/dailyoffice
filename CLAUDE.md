@@ -22,6 +22,7 @@
 - `content/lectionary.json` 성서정과: 날짜 → 그날의 본문 범위(2026-01-01 ~ 2027-12-31). 말씀 화면·홈 카드·아침 기도 끝 줄이 쓴다(`src/reading/lectionary.ts`). 손으로 고치지 않는다. 기간을 늘릴 때 원천 페이지를 받아 `npm run lectionary -- <폴더>`(방법은 `scripts/build-lectionary.mjs` 머리말, 권리는 docs/rights.md).
 - `content/plan.csv` + `plan-config.json` 통독표(일차 기준, 일요일 제외 주 6일, 매년 1월 1일 시작). **보관**: 2026-12-04에 말씀이 성서정과로 바뀌어 화면에서는 쓰지 않는다. `resolve().planDay`와 그 테스트는 남겨 둔다.
 - `content/henry-quotes.json` `slots.home`: 홈의 오늘의 인용. 날마다 다음 편으로 돈다(날 수 % 편 수). 편을 더하거나 빼면 순서가 다시 짜인다. 시간대별 슬롯(morning·midday·evening)과 `elements.json`의 `henry.*` 세 요소는 기도 화면에서 뺐고 보관만 한다.
+- `content/about.json` 화면 설명: 홈(교회력)·기도(공동기도)·말씀(성서정과) 상단 바의 정보 단추가 띄우는 글. 문장은 여기서만 고친다(`src/about.ts`가 그린다). 소제목·색·교단 이름·앱의 동작 설명을 넣지 않고, 규칙 4를 따른다(`tests/about.test.ts`).
 - 성경 본문은 `public/bible/krv/<code>.json`(커밋함)으로 책 단위 지연 로드. 원천을 바꿀 때만 `npm run bible -- <원천 data 폴더>`로 다시 만든다(원천은 docs/rights.md, 고정 커밋은 `scripts/build-bible.mjs` 머리말).
 - `generated/plan.json`은 `plan.csv`에서 자동 생성(dev·build·test 전에 돈다). 손으로 고치지 않는다.
 

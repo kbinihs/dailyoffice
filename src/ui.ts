@@ -15,10 +15,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-/** 문장마다 한 덩어리로 묶는다. 한 줄에 다 들어가지 않으면 문장 사이에서 줄이 바뀐다(style.css .phrase). */
-export function phrases(text: string): Child[] {
-  const parts = text.split('. ');
-  return parts.flatMap((part, i) => [i > 0 && ' ', h('span', { class: 'phrase' }, i < parts.length - 1 ? `${part}.` : part)]);
+/**
+ * 문장마다(mark에 쉼표를 주면 구절마다) 한 덩어리로 묶는다.
+ * 한 줄에 다 들어가지 않으면 그 사이에서 줄이 바뀐다(style.css .phrase).
+ */
+export function phrases(text: string, mark = '.'): Child[] {
+  const parts = text.split(`${mark} `);
+  return parts.flatMap((part, i) => [i > 0 && ' ', h('span', { class: 'phrase' }, i < parts.length - 1 ? `${part}${mark}` : part)]);
 }
 
 /** Material Symbols Rounded 선 아이콘 하나. 앱의 아이콘은 모두 이 한 가지 결이다(채운 아이콘·이모지 없음). */

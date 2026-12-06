@@ -1409,6 +1409,36 @@ md-dialog.tall {
   max-height: min(40rem, 100% - 3rem);
 }
 
+/* 화면 설명(src/about.ts): 읽는 글이라 대화창의 기본 글자(14px·회색)보다 조금 크고 또렷하게, 줄 간격은 넉넉히.
+   소제목 없이 문단과 절기 목록만 차례로 놓인다 */
+.about {
+  font: 400 0.9375rem/1.625rem var(--font-nanum);
+  color: var(--md-sys-color-on-surface);
+}
+
+.about > * + * {
+  margin-top: 0.75rem;
+}
+
+.about-terms {
+  list-style: none;
+  margin-bottom: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* 이름과 뜻이 두 줄로 넘어갈 때 낱말 하나만 떨어지지 않게 두 줄을 고르게 */
+.about-terms li {
+  text-wrap: balance;
+}
+
+.about-terms strong {
+  margin-right: 0.25rem;
+  font-family: var(--font-noto);
+  font-weight: 700;
+}
+
 .add {
   display: flex;
   gap: 0.5rem;
